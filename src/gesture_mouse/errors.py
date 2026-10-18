@@ -1,15 +1,11 @@
-"""Project exception types. Each carries a message a user can act on."""
-
 from __future__ import annotations
 
 
 class GestureMouseError(Exception):
-    """Base class for all project errors."""
+    pass
 
 
 class ConfigError(GestureMouseError):
-    """The configuration is missing, unreadable, or invalid."""
-
     def __init__(self, problems: list[str] | str) -> None:
         self.problems = [problems] if isinstance(problems, str) else list(problems)
         lines = "\n".join(f"  - {p}" for p in self.problems)
@@ -17,16 +13,16 @@ class ConfigError(GestureMouseError):
 
 
 class CameraOpenError(GestureMouseError):
-    """The camera could not be opened or gave no frame."""
+    pass
 
 
 class CameraLostError(GestureMouseError):
-    """The camera stopped giving frames during a run."""
+    pass
 
 
 class ModelNotFoundError(GestureMouseError):
-    """The hand landmark model file is missing or empty."""
+    pass
 
 
 class InputControlError(GestureMouseError):
-    """The mouse could not be controlled, or the failsafe was triggered."""
+    pass

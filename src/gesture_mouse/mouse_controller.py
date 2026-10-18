@@ -1,5 +1,3 @@
-"""Turn recognizer actions into mouse events through a swappable backend."""
-
 from __future__ import annotations
 
 import logging
@@ -24,8 +22,6 @@ class MouseBackend(Protocol):
 
 
 class PyAutoGuiBackend:
-    """Real mouse. The PyAutoGUI corner failsafe stays on."""
-
     def __init__(self) -> None:
         import pyautogui
 
@@ -53,7 +49,6 @@ class PyAutoGuiBackend:
         self._call("mouseDown", button=button)
 
     def mouse_up(self, button: str) -> None:
-        # Releasing never moves the cursor, so it must work even in a failsafe corner.
         previous = self._pg.FAILSAFE
         self._pg.FAILSAFE = False
         try:
@@ -66,8 +61,6 @@ class PyAutoGuiBackend:
 
 
 class DryRunBackend:
-    """Records actions without touching the real mouse."""
-
     def __init__(self, width: int = 1920, height: int = 1080) -> None:
         self._size = (width, height)
         self.counts: Counter[str] = Counter()
@@ -104,7 +97,6 @@ class MouseController:
         self._screen = backend.size()
 
     def to_pixels(self, x: float, y: float) -> tuple[int, int]:
-        """Normalized point to pixels, kept away from the screen edges and failsafe corners."""
         w, h = self._screen
         m = self.cfg.screen_edge_margin_px
         px = round(x * (w - 1))
@@ -151,7 +143,6 @@ class MouseController:
             self._last_px = target
 
     def release_all(self) -> None:
-        """Release every held button. Safe to call any number of times."""
         for button in sorted(self.held_buttons):
             self.held_buttons.discard(button)
             try:
@@ -166,7 +157,6 @@ class MouseController:
                 log.exception("Could not send release-all to the mouse backend")
 
     def end_frame(self, state: GestureState) -> None:
-        """Once per frame. A backend that supports it shows the state and sends keep-alives."""
         show_state = getattr(self.backend, "show_state", None)
         if callable(show_state):
             show_state(state)

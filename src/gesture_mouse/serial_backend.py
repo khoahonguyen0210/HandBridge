@@ -1,8 +1,3 @@
-"""Host side of the serial protocol (version 1): a MouseBackend that sends frames to a device.
-
-Frame: SOF(0xA5) VER TYPE SEQ LEN PAYLOAD CRC16, as defined in firmware/src/protocol.h.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -47,7 +42,6 @@ class NackReason(IntEnum):
 
 BUTTONS = {"left": 0, "right": 1}
 
-# STATE payload values, matching enum device_state in firmware/src/device.h.
 STATE_CODES = {
     GestureState.IDLE: 0,
     GestureState.POINTING: 1,
@@ -62,7 +56,7 @@ STATE_CODES = {
 BAUD = 115200
 HEARTBEAT_MS = 100
 HELLO_TIMEOUT_MS = 2000
-ACK_TIMEOUT_MS = 2000  # a real board answers in a few ms; the Wokwi simulator can take a second
+ACK_TIMEOUT_MS = 2000
 
 
 @dataclass(frozen=True)
@@ -73,7 +67,6 @@ class Frame:
 
 
 def crc16(data: bytes) -> int:
-    """CRC-16/CCITT-FALSE: polynomial 0x1021, start 0xFFFF, no reflection, no final XOR."""
     crc = 0xFFFF
     for byte in data:
         crc ^= byte << 8
@@ -90,12 +83,10 @@ def encode(msg_type: int, seq: int, payload: bytes = b"") -> bytes:
 
 
 def decode(data: bytes) -> list[Frame]:
-    """Valid frames found in a byte string. Garbage and bad frames are skipped."""
     return scan(data)[0]
 
 
 def scan(data: bytes) -> tuple[list[Frame], bytes]:
-    """Like decode, but also returns the unread tail, which may hold the start of a frame."""
     frames = []
     i = 0
     while i + HEADER_SIZE + 2 <= len(data):
@@ -122,12 +113,6 @@ ReplyReader = Callable[[], list[Frame]]
 
 
 class SerialBackend:
-    """Sends mouse actions as protocol frames. Moves are sent as relative steps.
-
-    Call tick() once per frame. It checks that each button press got an ACK within
-    ack_timeout_ms, without waiting, and sends a heartbeat when the link has been quiet.
-    """
-
     def __init__(
         self,
         stream: ByteStream,
@@ -143,7 +128,7 @@ class SerialBackend:
         self._size = size
         self.replies = replies
         self.ack_timeout_ms = ack_timeout_ms
-        self._waiting: dict[int, tuple[str, int]] = {}  # seq: (button, deadline)
+        self._waiting: dict[int, tuple[str, int]] = {}
         self._seq = 0
         self._last_send_ms: int | None = None
         self._pos = (size[0] // 2, size[1] // 2)
@@ -221,7 +206,6 @@ class SerialBackend:
         self._send(MsgType.STATE, bytes([state]))
 
     def show_state(self, state: GestureState) -> None:
-        """Sends the gesture state when it changes, so the device can show it."""
         code = STATE_CODES[state]
         if code != self._state:
             self.set_state(code)
@@ -229,7 +213,7 @@ class SerialBackend:
 
     def release_all(self) -> None:
         self._send(MsgType.RELEASE_ALL)
-        self._state = None  # the device also clears its state
+        self._state = None
 
     def close(self) -> None:
         close = getattr(self.stream, "close", None)
@@ -238,8 +222,6 @@ class SerialBackend:
 
 
 class SerialLink:
-    """A serial port that keeps the device's replies. Each write reads first."""
-
     def __init__(
         self,
         port: Any,
@@ -267,14 +249,12 @@ class SerialLink:
         return int(self.port.write(data))
 
     def replies(self) -> list[Frame]:
-        """Replies received since the last call."""
         self._read()
         frames = list(self._inbox)
         self._inbox.clear()
         return frames
 
     def wait_reply(self, seq: int, timeout_ms: int) -> Frame | None:
-        """The device's reply to frame seq (ACK, NACK, or HELLO_ACK), or None after the timeout."""
         deadline = self.clock_ms() + timeout_ms
         while True:
             self._read()
@@ -297,7 +277,6 @@ def monotonic_ms() -> int:
 def connect(
     port: Any, name: str, clock_ms: Callable[[], int] = monotonic_ms, **link_args: Any
 ) -> SerialBackend:
-    """Wraps an open port, checks that a device answers HELLO, and returns the backend."""
     link = SerialLink(port, clock_ms, **link_args)
     backend = SerialBackend(link, HEARTBEAT_MS, clock_ms, replies=link.replies)
     try:
@@ -315,7 +294,6 @@ def connect(
 
 
 def open_serial_backend(url: str) -> SerialBackend:
-    """Opens a serial port or URL, for example COM5 or rfc2217://localhost:4000 (Wokwi)."""
     try:
         import serial
     except ImportError as exc:

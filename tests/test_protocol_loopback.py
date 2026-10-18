@@ -1,5 +1,3 @@
-"""Python host talks to the C device code (device_sim) through a pipe. No hardware is used."""
-
 from __future__ import annotations
 
 import importlib.util
@@ -42,8 +40,6 @@ def device_sim() -> tuple[Path, dict[str, str]]:
 
 
 class SimLink:
-    """Writes frames as device_sim input lines, stamped with the simulated time."""
-
     def __init__(self) -> None:
         self.t = 0
         self.lines: list[str] = []

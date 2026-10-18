@@ -1,5 +1,3 @@
-"""Webcam hand-gesture mouse control."""
-
 from importlib.metadata import PackageNotFoundError, version
 
 try:

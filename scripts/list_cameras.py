@@ -1,5 +1,3 @@
-"""List webcams that OpenCV can open. Run: python scripts/list_cameras.py [--backend dshow]"""
-
 from __future__ import annotations
 
 import argparse

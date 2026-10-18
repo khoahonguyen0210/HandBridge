@@ -1,10 +1,3 @@
-"""Build and test the C protocol code and the C++ differential tests on this computer.
-
-Run: python firmware/build.py --test [--sanitize]
-     python firmware/build.py --fuzz 120
-On Windows, uses MSVC first (MinGW has no sanitizers); elsewhere gcc or clang. Warnings are errors.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -41,7 +34,6 @@ class Compiler:
 
 
 def msvc_env() -> dict[str, str] | None:
-    """Environment from vcvars64.bat, read once so cl.exe can be called directly."""
     if sys.platform != "win32" or not VSWHERE.exists():
         return None
     query = [str(VSWHERE), "-latest", "-products", "*", "-property", "installationPath"]
@@ -147,7 +139,6 @@ def build(compiler: Compiler, sanitize: bool = False) -> dict[str, Path]:
 
 
 def fuzz(compiler: Compiler, seconds: int) -> int:
-    """Coverage-guided fuzzing with libFuzzer (MSVC or Clang; GCC has no libFuzzer)."""
     if compiler.msvc:
         flags = ["/fsanitize=fuzzer", "/fsanitize=address", "/Zi"]
     elif "clang" in compiler.name:

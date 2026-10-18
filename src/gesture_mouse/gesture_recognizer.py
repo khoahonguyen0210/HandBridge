@@ -1,8 +1,3 @@
-"""Rule-based gesture state machine: landmarks and a timestamp in, mouse actions out.
-
-It never reads a clock and imports no camera, model, or mouse library.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field

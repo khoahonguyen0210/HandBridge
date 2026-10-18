@@ -1,5 +1,3 @@
-"""Logging setup. Logs never contain image data."""
-
 from __future__ import annotations
 
 import logging
@@ -9,7 +7,6 @@ LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
 def configure_logging(level: str = "INFO", file: str | None = None) -> None:
-    """Send logs to the console and, if given, to a file."""
     handlers: list[logging.Handler] = [logging.StreamHandler()]
     if file:
         Path(file).parent.mkdir(parents=True, exist_ok=True)

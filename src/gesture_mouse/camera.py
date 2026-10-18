@@ -1,5 +1,3 @@
-"""Webcam capture with a first-frame timeout, failure counting, and safe release."""
-
 from __future__ import annotations
 
 import logging
@@ -17,7 +15,6 @@ log = logging.getLogger(__name__)
 
 CaptureFactory = Callable[[int, int | None], Any]
 
-# OpenCV property IDs: CAP_PROP_FRAME_WIDTH, CAP_PROP_FRAME_HEIGHT, CAP_PROP_FPS.
 PROPS = {"width": 3, "height": 4, "fps": 5}
 BACKEND_NAMES = {"auto": None, "dshow": "CAP_DSHOW", "msmf": "CAP_MSMF"}
 READ_RETRY_S = 0.01
@@ -34,7 +31,6 @@ def opencv_capture(index: int, api: int | None) -> Any:
 
 
 def backend_api(name: str) -> int | None:
-    """Map a backend name to an OpenCV API constant. None means OpenCV's default."""
     if name not in BACKEND_NAMES:
         raise ConfigError(f"unknown camera backend {name!r}")
     attr = BACKEND_NAMES[name]
@@ -68,7 +64,6 @@ class Camera:
         self.open_ms: int | None = None
 
     def open(self) -> None:
-        """Open the device and wait for a first frame. Raises CameraOpenError."""
         cfg = self.cfg
         api = backend_api(cfg.backend)
         start = self._clock()
@@ -82,7 +77,6 @@ class Camera:
             )
         self._cap = cap
         for key, value in (("width", cfg.width), ("height", cfg.height), ("fps", cfg.fps)):
-            # Setting a property can take seconds on some drivers, so skip it when already right.
             if round(float(cap.get(PROPS[key]))) != value:
                 cap.set(PROPS[key], value)
         self.reported = {key: float(cap.get(prop)) for key, prop in PROPS.items()}
@@ -117,7 +111,6 @@ class Camera:
             time.sleep(READ_RETRY_S)
 
     def read(self) -> tuple[np.ndarray, int]:
-        """Return (BGR frame, timestamp ms). Raises CameraLostError after too many failures."""
         if self._cap is None:
             raise CameraLostError("The camera is not open.")
         if self._first_frame is not None:
@@ -144,7 +137,6 @@ class Camera:
         return ts
 
     def release(self) -> None:
-        """Free the device. Safe to call any number of times."""
         cap, self._cap = self._cap, None
         self._first_frame = None
         self._release_cap(cap)

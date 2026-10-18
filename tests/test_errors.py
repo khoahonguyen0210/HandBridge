@@ -1,5 +1,3 @@
-"""Error handling tests: one per error condition, plus the check that releases a held button."""
-
 from __future__ import annotations
 
 from pathlib import Path

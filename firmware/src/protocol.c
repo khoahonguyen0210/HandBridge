@@ -108,7 +108,6 @@ proto_result proto_parser_poll(proto_parser *p, proto_frame *frame)
     uint16_t got = (uint16_t)(p->buf[PROTO_HEADER_SIZE + len] |
                               (uint16_t)(p->buf[PROTO_HEADER_SIZE + len + 1u] << 8));
     if (got != proto_crc16(&p->buf[1], 4u + (size_t)len)) {
-        /* Drop one byte only: a real frame may start inside the bad one. */
         return fail(p, PROTO_BAD_CRC, 1);
     }
     if (p->buf[1] != PROTO_VERSION) {

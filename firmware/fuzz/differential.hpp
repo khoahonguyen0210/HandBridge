@@ -1,4 +1,3 @@
-// Runs the C parser and the C++ reference parser on the same bytes and compares the results.
 #pragma once
 
 #include <cstddef>
@@ -34,7 +33,6 @@ inline std::vector<ref::Event> run_c_parser(const std::uint8_t* data, std::size_
     return events;
 }
 
-// True when both parsers agree, the C buffer stayed in bounds, and both CRCs agree.
 inline bool same_result(const std::uint8_t* data, std::size_t size) {
     bool overflow = false;
     const auto c_events = run_c_parser(data, size, overflow);
@@ -42,4 +40,4 @@ inline bool same_result(const std::uint8_t* data, std::size_t size) {
     return !overflow && c_events == ref_events && proto_crc16(data, size) == ref::crc16(data, size);
 }
 
-}  // namespace diff
+}

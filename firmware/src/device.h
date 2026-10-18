@@ -1,4 +1,3 @@
-/* Device side: runs host commands, keeps output state, and releases everything on silence. */
 #ifndef GESTURE_DEVICE_H
 #define GESTURE_DEVICE_H
 
@@ -16,7 +15,6 @@ extern "C" {
 #define DEVICE_BUTTON_LEFT 0x01u
 #define DEVICE_BUTTON_RIGHT 0x02u
 
-/* STATE payload: the host's gesture state, for the device to show. */
 enum device_state {
     DEVICE_STATE_IDLE = 0,
     DEVICE_STATE_POINTING = 1,
@@ -53,21 +51,12 @@ typedef struct {
 
 void device_init(device *d, uint32_t watchdog_ticks, uint32_t tick);
 
-/*
- * Runs one valid frame and writes the reply (ACK, HELLO_ACK, or NACK) to out.
- * Returns the reply size. *event says what happened; DEVICE_REJECTED means nothing ran.
- * HELLO starts a new session, so it also clears buttons, state, position, and scroll.
- */
 size_t device_handle(device *d, const proto_frame *f, uint32_t tick, device_event *event,
                      uint8_t *out, size_t out_size);
-
 size_t device_nack(uint8_t seq, uint8_t reason, uint8_t *out, size_t out_size);
-
 void device_release_all(device *d);
 
-/* Returns 1 once per silence longer than the watchdog time, after releasing all outputs. */
 int device_check_watchdog(device *d, uint32_t tick);
-
 #ifdef __cplusplus
 }
 #endif

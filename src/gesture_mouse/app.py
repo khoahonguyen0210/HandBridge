@@ -1,5 +1,3 @@
-"""Main loop: startup order, per-frame pipeline, keys, and guaranteed shutdown."""
-
 from __future__ import annotations
 
 import logging
@@ -20,7 +18,7 @@ from gesture_mouse.errors import (
 )
 from gesture_mouse.gesture_recognizer import GestureRecognizer, HandObservation
 from gesture_mouse.hand_tracker import HandTracker
-from gesture_mouse.metrics import FpsCounter, Recorder
+from gesture_mouse.metrics import FpsCounter, FrameGapCounter, Recorder
 from gesture_mouse.mouse_controller import (
     DryRunBackend,
     MouseBackend,
@@ -85,7 +83,6 @@ class OpenCvDisplay:
 
 
 def mirror_frame(frame: np.ndarray) -> np.ndarray:
-    """Flip left to right so moving the hand right moves the cursor right."""
     import cv2
 
     return np.asarray(cv2.flip(frame, 1))
@@ -120,6 +117,7 @@ class GestureMouseApp:
         self.recognizer = GestureRecognizer(cfg.gesture, cfg.cursor)
         self.metrics = Recorder(METRIC_SAMPLES, clock)
         self.fps = FpsCounter()
+        self.gaps = FrameGapCounter(cfg.camera.fps)
         self.enabled = not cfg.control.start_paused
         self.running = True
         self.frames = 0
@@ -138,6 +136,7 @@ class GestureMouseApp:
         start = self.clock()
         with m.time("capture"):
             frame, t_ms = self.camera.read()
+        self.gaps.add(t_ms)
         with m.time("preprocess"):
             frame = self.mirror(frame)
         with m.time("inference"):
@@ -149,6 +148,7 @@ class GestureMouseApp:
                 self.mouse.apply(action)
             self._watchdog(obs)
             self.mouse.end_frame(out.state)
+        m.add("frame_age", self.clock() * 1000.0 - t_ms)
         fps = self.fps.tick(self.clock())
         with m.time("draw"):
             self.draw(
@@ -174,7 +174,6 @@ class GestureMouseApp:
             self.running = False
 
     def _watchdog(self, obs: HandObservation | None) -> None:
-        """Second guard, beside the recognizer: never hold a button with no hand in view."""
         self._frames_without_hand = 0 if obs is not None else self._frames_without_hand + 1
         grace = self.cfg.gesture.lost_hand_grace_frames
         if self.mouse.held_buttons and self._frames_without_hand > grace:
@@ -202,7 +201,6 @@ def run_app(
     max_frames: int | None = None,
     mirror: Callable[[np.ndarray], np.ndarray] = mirror_frame,
 ) -> int:
-    """Start everything in the required order, run the loop, and always shut down."""
     tracker: TrackerLike | None = None
     mouse: MouseController | None = None
     camera: CameraLike | None = None
@@ -267,7 +265,6 @@ def shutdown(
     camera: CameraLike | None,
     display: Display | None,
 ) -> None:
-    """Close the mouse first, then the tracker, camera, and window. One failure skips nothing."""
     steps: list[tuple[str, Callable[[], None] | None]] = [
         ("release mouse buttons", mouse.release_all if mouse else None),
         ("close mouse backend", mouse.close if mouse else None),

@@ -1,4 +1,3 @@
-/* Tests for the protocol parser and device logic. Exit code 0 means every check passed. */
 #include <stdio.h>
 #include <string.h>
 

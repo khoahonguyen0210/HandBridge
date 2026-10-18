@@ -1,5 +1,3 @@
-// Deterministic differential test: many seeded byte streams through both parsers.
-// Exit code 0 means the C parser and the C++ reference parser agreed on every stream.
 #include <cstdint>
 #include <cstdio>
 #include <random>
@@ -72,7 +70,7 @@ bool check(const Bytes& s, int& failures) {
     return false;
 }
 
-}  // namespace
+}
 
 int main() {
     int failures = 0;

@@ -1,8 +1,3 @@
-"""Typed configuration: defaults, TOML loading, overrides, and validation.
-
-All numeric defaults are uncalibrated starting values.
-"""
-
 from __future__ import annotations
 
 import dataclasses
@@ -97,7 +92,6 @@ _INVALID = object()
 
 
 def load_config(path: Path | None = None, overrides: Overrides | None = None) -> AppConfig:
-    """Build the config from defaults, then the TOML file, then overrides."""
     problems: list[str] = []
     cfg = AppConfig()
     if path is not None:
@@ -114,7 +108,6 @@ def load_config(path: Path | None = None, overrides: Overrides | None = None) ->
 
 
 def validate(cfg: AppConfig) -> None:
-    """Check value ranges and relations. Raises one ConfigError listing every problem."""
     p: list[str] = []
     c, t, g, cur, ctl = cfg.camera, cfg.tracker, cfg.gesture, cfg.cursor, cfg.control
 

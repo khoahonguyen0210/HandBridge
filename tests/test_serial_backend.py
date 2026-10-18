@@ -218,8 +218,6 @@ def test_scan_keeps_the_start_of_a_frame() -> None:
 
 
 class FakePort:
-    """A device on the other end of a serial port. It answers every frame it receives."""
-
     def __init__(self, reply: str = "ack") -> None:
         self.reply = reply
         self.sent = bytearray()

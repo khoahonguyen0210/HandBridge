@@ -1,5 +1,3 @@
-"""Pure landmark geometry. Coordinates are normalized to the mirrored frame: x right, y down."""
-
 from __future__ import annotations
 
 import math
@@ -21,8 +19,6 @@ MIN_HAND_SCALE = 1e-6
 
 
 class Intent(Enum):
-    """What a single frame looks like, before any debouncing."""
-
     NONE = "none"
     POINT = "point"
     LEFT_PINCH = "left_pinch"
@@ -44,12 +40,10 @@ class Pose:
 
 
 def distance(a: np.ndarray, b: np.ndarray) -> float:
-    """2D distance; z is ignored."""
     return math.hypot(float(a[0] - b[0]), float(a[1] - b[1]))
 
 
 def hand_scale(lm: np.ndarray) -> float:
-    """Wrist to middle-finger MCP distance, with a small floor for degenerate hands."""
     return max(distance(lm[WRIST], lm[MIDDLE_MCP]), MIN_HAND_SCALE)
 
 
@@ -58,7 +52,6 @@ def pinch_ratio(lm: np.ndarray, a: int, b: int) -> float:
 
 
 def reach(lm: np.ndarray, tip: int, pip: int) -> float:
-    """Tip-to-wrist distance divided by PIP-to-wrist distance. Above 1 means straight."""
     return distance(lm[WRIST], lm[tip]) / max(distance(lm[WRIST], lm[pip]), MIN_HAND_SCALE)
 
 
@@ -67,7 +60,6 @@ def finger_extended(lm: np.ndarray, tip: int, pip: int, margin: float) -> bool:
 
 
 def map_to_screen(x: float, y: float, margin: float) -> tuple[float, float]:
-    """Map the active region [margin, 1 - margin] to [0, 1] and clamp."""
     span = 1.0 - 2.0 * margin
 
     def one(v: float) -> float:
@@ -77,8 +69,6 @@ def map_to_screen(x: float, y: float, margin: float) -> tuple[float, float]:
 
 
 class CursorFilter:
-    """Exponential smoothing: s = alpha * new + (1 - alpha) * s."""
-
     def __init__(self, alpha: float) -> None:
         self.alpha = alpha
         self._state: tuple[float, float] | None = None
@@ -99,7 +89,6 @@ class CursorFilter:
 def apply_dead_zone(
     prev_px: tuple[int, int] | None, new_px: tuple[int, int], dead_px: int
 ) -> tuple[int, int]:
-    """Keep the previous point when the new one is closer than dead_px."""
     if prev_px is None:
         return new_px
     if math.hypot(new_px[0] - prev_px[0], new_px[1] - prev_px[1]) < dead_px:
@@ -124,7 +113,6 @@ def classify_pose(lm: np.ndarray, cfg: GestureConfig) -> Pose:
 def intent_for(
     pose: Pose, cfg: GestureConfig, left_active: bool = False, right_active: bool = False
 ) -> Intent:
-    """Frame-level intent. An active pinch stays on until its ratio passes pinch_off."""
     left_limit = cfg.pinch_off if left_active else cfg.pinch_on
     right_limit = cfg.pinch_off if right_active else cfg.pinch_on
     left = pose.index_can_pinch and pose.ratio_ti < left_limit

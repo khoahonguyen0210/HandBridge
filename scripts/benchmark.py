@@ -1,9 +1,3 @@
-"""Time each stage of the real pipeline. The mouse is never moved (dry-run backend).
-
-Run: python scripts/benchmark.py --frames 2000 --warmup 100 --note "hand moving, lamp on"
-Results are software pipeline times only, not end-to-end latency.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -23,7 +17,7 @@ from gesture_mouse.config import load_config
 from gesture_mouse.errors import GestureMouseError
 from gesture_mouse.gesture_recognizer import HandObservation
 from gesture_mouse.hand_tracker import HandTracker
-from gesture_mouse.metrics import Recorder
+from gesture_mouse.metrics import CpuMeter, FrameGapCounter, Recorder
 from gesture_mouse.mouse_controller import DryRunBackend, MouseController
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "benchmarks"
@@ -45,8 +39,6 @@ class NoDisplay:
 
 
 class CountingTracker:
-    """Wraps the tracker to count frames with a hand."""
-
     def __init__(self, tracker: HandTracker) -> None:
         self.tracker = tracker
         self.hand_frames = 0
@@ -71,6 +63,12 @@ def versions() -> dict[str, str]:
         except metadata.PackageNotFoundError:
             out[name] = "not installed"
     return out
+
+
+def print_table(stages: dict[str, dict[str, float]]) -> None:
+    print(f"{'stage':<11}{'p50':>9}{'p95':>9}{'p99':>9}{'max':>9}  (ms)")
+    for stage, s in stages.items():
+        print(f"{stage:<11}{s['p50']:>9.2f}{s['p95']:>9.2f}{s['p99']:>9.2f}{s['max']:>9.2f}")
 
 
 def main() -> int:
@@ -101,14 +99,17 @@ def main() -> int:
         for _ in range(args.warmup):
             app.step()
         app.metrics = Recorder()
+        app.gaps = FrameGapCounter(camera.reported.get("fps") or cfg.camera.fps)
         failed_before = camera.failed_reads
         tracker.hand_frames = 0
+        cpu = CpuMeter()
         start = time.perf_counter()
         for _ in range(args.frames):
             app.step()
             if not app.running:
                 break
         elapsed = time.perf_counter() - start
+        cpu_use = cpu.read()
         frames = len(app.metrics.samples["total"])
         failed = camera.failed_reads - failed_before
         hand_frames = tracker.hand_frames
@@ -144,6 +145,9 @@ def main() -> int:
         "achieved_fps": round(frames / elapsed, 2) if elapsed > 0 else 0.0,
         "failed_reads": failed,
         "failed_read_pct": round(100 * failed / (frames + failed), 3) if frames else 0.0,
+        "missed_frames": app.gaps.missed,
+        "missed_frame_pct": round(app.gaps.missed_pct(), 3),
+        "cpu": {k: round(v, 1) for k, v in cpu_use.items()},
         "stages_ms": stages,
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -152,9 +156,9 @@ def main() -> int:
 
     print(f"{frames} frames in {elapsed:.1f} s = {result['achieved_fps']} FPS")
     print(f"frames with a hand: {hand_frames}; failed reads: {failed}")
-    print(f"{'stage':<11}{'median':>9}{'p95':>9}{'max':>9}  (ms)")
-    for stage, s in stages.items():
-        print(f"{stage:<11}{s['median']:>9.2f}{s['p95']:>9.2f}{s['max']:>9.2f}")
+    print(f"missed camera frames: {app.gaps.missed} ({result['missed_frame_pct']}%)")
+    print(f"CPU: {result['cpu']['one_core_pct']}% of one core")
+    print_table(stages)
     print(f"Saved {path}")
     return 0
 

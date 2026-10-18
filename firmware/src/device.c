@@ -81,7 +81,6 @@ size_t device_handle(device *d, const proto_frame *f, uint32_t tick, device_even
         *event = DEVICE_RELEASE_ALL;
         break;
     default:
-        /* Device-to-host types are never run on the device. */
         return device_nack(f->seq, PROTO_UNKNOWN_TYPE, out, out_size);
     }
 

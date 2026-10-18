@@ -1,9 +1,3 @@
-"""Deterministic synthetic hands for tests.
-
-Points are built in hand units (wrist to middle MCP = 1, "up" is positive v),
-then rotated, scaled, and placed into normalized image coordinates (y down).
-"""
-
 from __future__ import annotations
 
 import math
@@ -87,7 +81,6 @@ def make_landmarks(
     offset: tuple[float, float] = (0.0, 0.0),
     rotation: float = 0.0,
 ) -> np.ndarray:
-    """Return a (21, 3) array. ratio sets the pinch gap in hand units."""
     units = _units(pose, ratio)
     cos_r, sin_r = math.cos(rotation), math.sin(rotation)
     size = HAND_SIZE * scale

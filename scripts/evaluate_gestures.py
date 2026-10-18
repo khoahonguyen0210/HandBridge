@@ -1,11 +1,3 @@
-"""Evaluate the rule-based recognizer on recorded landmarks (from record_landmarks.py).
-
-Run: python scripts/evaluate_gestures.py --input "output/recordings/*.jsonl"
-     python scripts/evaluate_gestures.py --input "output/recordings/*.jsonl" --summarize
-Every percentage is printed with its counts. Results hold only for the recorded people and
-conditions.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -107,7 +99,6 @@ def precision_recall(counts: Counter[tuple[str, str]]) -> dict[str, dict[str, in
 
 
 def segments(rows: list[Row], label: str) -> list[tuple[int, int]]:
-    """Start and end times of each unbroken run of frames with this label."""
     found: list[list[int]] = []
     prev: Row | None = None
     for row in rows:
@@ -122,7 +113,6 @@ def segments(rows: list[Row], label: str) -> list[tuple[int, int]]:
 
 
 def replay(session: Session, cfg: AppConfig) -> list[tuple[int, str]]:
-    """Feed the session through the full recognizer; return (time, 'left'|'right') events."""
     rec = GestureRecognizer(cfg.gesture, cfg.cursor)
     events: list[tuple[int, str]] = []
     prev_t: int | None = None

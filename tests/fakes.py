@@ -1,5 +1,3 @@
-"""Scripted fakes for app-level tests. They share one event list."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -15,8 +13,6 @@ MAX_FRAMES = 500
 
 
 class World:
-    """Scripted fakes that share one event list."""
-
     def __init__(
         self,
         hands: list[HandObservation | None],

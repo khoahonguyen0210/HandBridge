@@ -1,5 +1,3 @@
-"""MediaPipe hand landmark tracking (Tasks API, VIDEO mode, one hand)."""
-
 from __future__ import annotations
 
 import logging
@@ -20,7 +18,6 @@ FETCH_COMMAND = "python scripts/fetch_model.py"
 
 
 def resolve_model_path(path: str) -> Path:
-    """Use the path as given if it exists; otherwise try it relative to the project folder."""
     p = Path(path)
     if p.is_absolute() or p.exists():
         return p
@@ -38,7 +35,6 @@ def check_model(path: str) -> Path:
 
 
 def observation_from_result(result: Any) -> HandObservation | None:
-    """Turn a HandLandmarkerResult into a HandObservation for the first hand, or None."""
     hands = getattr(result, "hand_landmarks", None)
     if not hands:
         return None
@@ -64,7 +60,6 @@ class HandTracker:
         self._last_ts = -1
 
     def start(self) -> None:
-        """Load MediaPipe and the model. Kept apart from __init__ so a missing model fails first."""
         os.environ.setdefault("GLOG_minloglevel", "2")
         import cv2
         import mediapipe as mp
@@ -84,7 +79,6 @@ class HandTracker:
         log.info("Hand model loaded from %s", self.model_path)
 
     def next_timestamp(self, timestamp_ms: int) -> int:
-        """MediaPipe needs strictly increasing timestamps."""
         ts = max(int(timestamp_ms), self._last_ts + 1)
         self._last_ts = ts
         return ts
@@ -98,7 +92,6 @@ class HandTracker:
         return observation_from_result(result)
 
     def close(self) -> None:
-        """Free the model. Safe to call any number of times."""
         landmarker, self._landmarker = self._landmarker, None
         if landmarker is not None:
             try:

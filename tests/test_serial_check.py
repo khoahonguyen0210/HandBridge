@@ -21,8 +21,6 @@ def load_script() -> ModuleType:
 
 
 class DroppingPort(FakePort):
-    """Loses the reply to one sequence number."""
-
     def write(self, data: bytes) -> int:
         if any(f.seq == 47 for f in decode(data)):
             self.sent += data

@@ -1,5 +1,3 @@
-"""Run every automated check, in CI order. Run: python scripts/check_all.py [--all]"""
-
 from __future__ import annotations
 
 import argparse

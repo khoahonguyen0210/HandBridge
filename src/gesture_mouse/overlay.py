@@ -1,5 +1,3 @@
-"""Draw landmarks and status text on the preview frame."""
-
 from __future__ import annotations
 
 import numpy as np
@@ -44,7 +42,6 @@ def draw_text(
     color: tuple[int, int, int] = WHITE,
     scale: float = FONT_SCALE,
 ) -> None:
-    """Text with a dark outline so it stays readable on any background."""
     import cv2
 
     font = cv2.FONT_HERSHEY_SIMPLEX
@@ -63,7 +60,6 @@ def draw_overlay(
     show_debug: bool,
     help_text: str,
 ) -> None:
-    """Draw everything the preview shows. Call it after the tracker has used the frame."""
     h, w = frame.shape[:2]
     if obs is not None:
         draw_landmarks(frame, obs.landmarks)

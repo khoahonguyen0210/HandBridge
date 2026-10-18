@@ -1,8 +1,3 @@
-"""Measure a serial device's reply time and lost replies.
-
-Run: python scripts/serial_check.py rfc2217://localhost:4000
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -14,7 +9,6 @@ from gesture_mouse.serial_backend import MsgType, SerialLink, encode, monotonic_
 
 
 def measure(link: SerialLink, count: int, timeout_ms: int) -> tuple[list[int], list[int]]:
-    """Sends count heartbeats. Returns reply times in ms and the sequence numbers with no ACK."""
     times, lost = [], []
     for i in range(1, count + 1):
         seq = i & 0xFF

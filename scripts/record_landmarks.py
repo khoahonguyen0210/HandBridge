@@ -1,10 +1,3 @@
-"""Record labeled hand landmarks (never images) for tuning and evaluation.
-
-Run: python scripts/record_landmarks.py --note "desk lamp, 50 cm, right hand"
-Keys: 1-6 or 0 choose the label, space starts or stops recording, q or Esc quits.
-Each recorded frame with a hand becomes one JSON line in output/recordings/.
-"""
-
 from __future__ import annotations
 
 import argparse

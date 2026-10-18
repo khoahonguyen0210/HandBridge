@@ -1,5 +1,3 @@
-// Second, independent parser for protocol version 1, written in C++17 from the protocol rules.
-// It reads a whole byte buffer at once. Differential tests compare it with the C parser.
 #pragma once
 
 #include <array>
@@ -32,7 +30,6 @@ struct Error {
     bool operator==(const Error& o) const { return reason == o.reason && seq == o.seq; }
 };
 
-// Exactly one of frame or error is set.
 struct Event {
     std::optional<Frame> frame;
     std::optional<Error> error;
@@ -62,22 +59,20 @@ inline std::uint16_t crc16(const std::uint8_t* data, std::size_t len) {
 
 inline std::optional<std::size_t> payload_size(std::uint8_t type) {
     switch (type) {
-    case 0x01: return 1;  // HELLO
-    case 0x02: return 3;  // HELLO_ACK
-    case 0x10: return 4;  // MOVE
-    case 0x11: return 2;  // BUTTON
-    case 0x12: return 1;  // SCROLL
-    case 0x13: return 1;  // STATE
-    case 0x20: return 0;  // HEARTBEAT
-    case 0x21: return 0;  // RELEASE_ALL
-    case 0x30: return 1;  // ACK
-    case 0x31: return 2;  // NACK
+    case 0x01: return 1;
+    case 0x02: return 3;
+    case 0x10: return 4;
+    case 0x11: return 2;
+    case 0x12: return 1;
+    case 0x13: return 1;
+    case 0x20: return 0;
+    case 0x21: return 0;
+    case 0x30: return 1;
+    case 0x31: return 2;
     default: return std::nullopt;
     }
 }
 
-// Rules: skip bytes until SOF; a length over 16 or a bad CRC drops one byte and searches again;
-// a frame with a good CRC but a bad version, unknown type, or wrong length is dropped whole.
 inline std::vector<Event> parse(const std::uint8_t* data, std::size_t size) {
     std::vector<Event> events;
     std::size_t i = 0;
@@ -128,4 +123,4 @@ inline std::vector<Event> parse(const std::uint8_t* data, std::size_t size) {
     return events;
 }
 
-}  // namespace ref
+}

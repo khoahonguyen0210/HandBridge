@@ -1,4 +1,3 @@
-// libFuzzer entry point. Any difference between the C and C++ parsers stops the run.
 #include <cstdlib>
 
 #include "differential.hpp"

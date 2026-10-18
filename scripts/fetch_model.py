@@ -1,5 +1,3 @@
-"""Download the MediaPipe hand landmark model once. Run: python scripts/fetch_model.py"""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,7 +20,7 @@ def main() -> int:
         tmp = DEST.with_suffix(".part")
         print(f"Downloading {URL}")
         try:
-            urllib.request.urlretrieve(URL, tmp)  # fixed https URL
+            urllib.request.urlretrieve(URL, tmp)
         except OSError as exc:
             print(f"Download failed: {exc}", file=sys.stderr)
             return 1
