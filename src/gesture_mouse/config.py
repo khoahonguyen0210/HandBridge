@@ -22,6 +22,7 @@ class CameraConfig:
     fps: int = 30
     open_timeout_ms: int = 3000
     max_consecutive_failures: int = 30
+    latest_frame_only: bool = False
 
 
 @dataclass(frozen=True)

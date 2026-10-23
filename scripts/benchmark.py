@@ -11,8 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from gesture_mouse.app import GestureMouseApp, OpenCvDisplay
-from gesture_mouse.camera import Camera
+from gesture_mouse.app import GestureMouseApp, OpenCvDisplay, make_camera
 from gesture_mouse.config import load_config
 from gesture_mouse.errors import GestureMouseError
 from gesture_mouse.gesture_recognizer import HandObservation
@@ -88,7 +87,7 @@ def main() -> int:
         print(exc, file=sys.stderr)
         return 2
 
-    camera = Camera(cfg.camera)
+    camera = make_camera(cfg.camera)
     display = None
     mouse = MouseController(DryRunBackend(), cfg.cursor)
     try:
@@ -101,6 +100,7 @@ def main() -> int:
         app.metrics = Recorder()
         app.gaps = FrameGapCounter(camera.reported.get("fps") or cfg.camera.fps)
         failed_before = camera.failed_reads
+        replaced_before = getattr(camera, "replaced", 0)
         tracker.hand_frames = 0
         cpu = CpuMeter()
         start = time.perf_counter()
@@ -112,6 +112,7 @@ def main() -> int:
         cpu_use = cpu.read()
         frames = len(app.metrics.samples["total"])
         failed = camera.failed_reads - failed_before
+        replaced = getattr(camera, "replaced", 0) - replaced_before
         hand_frames = tracker.hand_frames
     except GestureMouseError as exc:
         print(exc, file=sys.stderr)
@@ -137,7 +138,11 @@ def main() -> int:
             "python": sys.version.split()[0],
             "packages": versions(),
         },
-        "camera": {"backend": cfg.camera.backend, "reported": camera.reported},
+        "camera": {
+            "backend": cfg.camera.backend,
+            "reported": camera.reported,
+            "latest_frame_only": cfg.camera.latest_frame_only,
+        },
         "frames": frames,
         "warmup": args.warmup,
         "frames_with_hand": hand_frames,
@@ -146,6 +151,7 @@ def main() -> int:
         "failed_reads": failed,
         "failed_read_pct": round(100 * failed / (frames + failed), 3) if frames else 0.0,
         "missed_frames": app.gaps.missed,
+        "replaced_frames": replaced,
         "missed_frame_pct": round(app.gaps.missed_pct(), 3),
         "cpu": {k: round(v, 1) for k, v in cpu_use.items()},
         "stages_ms": stages,

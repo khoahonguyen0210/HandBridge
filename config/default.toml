@@ -10,6 +10,7 @@ height = 480                    # requested frame height in pixels
 fps = 30                        # requested frames per second
 open_timeout_ms = 3000          # after the camera opens, wait this long for the first frame
 max_consecutive_failures = 30   # failed reads in a row before the camera counts as lost
+latest_frame_only = false       # read frames in a thread and always process the newest one
 
 [tracker]
 model_path = "models/hand_landmarker.task"

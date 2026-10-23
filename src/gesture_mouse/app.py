@@ -18,6 +18,7 @@ from gesture_mouse.errors import (
 )
 from gesture_mouse.gesture_recognizer import GestureRecognizer, HandObservation
 from gesture_mouse.hand_tracker import HandTracker
+from gesture_mouse.latest_frame import LatestFrameCamera
 from gesture_mouse.metrics import FpsCounter, FrameGapCounter, Recorder
 from gesture_mouse.mouse_controller import (
     DryRunBackend,
@@ -190,6 +191,13 @@ class GestureMouseApp:
             log.info("Control %s", "enabled" if self.enabled else "paused")
 
 
+def make_camera(
+    cfg: CameraConfig, factory: Callable[[CameraConfig], CameraLike] = Camera
+) -> CameraLike:
+    camera = factory(cfg)
+    return LatestFrameCamera(camera) if cfg.latest_frame_only else camera
+
+
 def run_app(
     cfg: AppConfig,
     dry_run: bool = False,
@@ -209,7 +217,7 @@ def run_app(
         tracker = tracker_factory(cfg.tracker)
         backend = DryRunBackend() if dry_run else backend_factory()
         mouse = MouseController(backend, cfg.cursor)
-        camera = camera_factory(cfg.camera)
+        camera = make_camera(cfg.camera, camera_factory)
         camera.open()
         tracker.start()
         display = display_factory(cfg.ui.window_title)
