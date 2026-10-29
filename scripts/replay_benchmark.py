@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from gesture_mouse.config import AppConfig, load_config
+from gesture_mouse.errors import GestureMouseError
+from gesture_mouse.hand_tracker import HandTracker
+from gesture_mouse.metrics import machine_record
+from gesture_mouse.replay import load_labels, parse_size, run_set
+
+ROOT = Path(__file__).resolve().parent.parent
+CLIP_DIR = ROOT / "output" / "clips"
+OUT_DIR = ROOT / "output" / "replay"
+
+
+def make_tracker(cfg: AppConfig) -> HandTracker:
+    return HandTracker(cfg.tracker)
+
+
+def describe(run: dict[str, Any]) -> str:
+    acc = run["accuracy"]
+    age = run["stages_ms"]["frame_age"]
+    return (
+        f"{run['variant']:<16}{run['repeat']:>4}{acc['correct']:>5}/{acc['clips']:<4}"
+        f"{100 * acc['accuracy']:>7.1f}%{age['p50']:>9.2f}{age['p95']:>9.2f}{age['p99']:>9.2f}"
+        f"{run['skipped_frame_pct']:>9.2f}%"
+    )
+
+
+def spread(runs: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    out: dict[str, dict[str, float]] = {}
+    for name in dict.fromkeys(r["variant"] for r in runs):
+        p95 = [r["stages_ms"]["frame_age"]["p95"] for r in runs if r["variant"] == name]
+        out[name] = {"p95_min": min(p95), "p95_max": max(p95), "p95_spread": max(p95) - min(p95)}
+    return out
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Replay labeled clips at their real frame rate and report clip accuracy "
+        "and software pipeline latency."
+    )
+    parser.add_argument("--clips", type=Path, default=CLIP_DIR)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument(
+        "--resolution", nargs="*", default=[], help="resize frames, for example 640x360"
+    )
+    parser.add_argument("--repeat", type=int, default=2, help="runs of the whole set")
+    parser.add_argument("--note", default="", help="conditions: light, power plan, other apps")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.repeat <= 0:
+        print("--repeat must be greater than 0", file=sys.stderr)
+        return 2
+
+    try:
+        cfg = load_config(args.config)
+        clips = load_labels(args.clips)
+        sizes = [parse_size(text) for text in args.resolution] or [None]
+    except GestureMouseError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+
+    runs: list[dict[str, Any]] = []
+    print(f"{len(clips)} clips: {dict(Counter(c.label for c in clips))}")
+    print(
+        f"{'variant':<16}{'run':>4}{'correct':>10}{'acc':>8}"
+        f"{'p50':>9}{'p95':>9}{'p99':>9}{'skipped':>10}"
+    )
+    try:
+        for size in sizes:
+            name = f"{size[0]}x{size[1]}" if size else "recorded"
+            for repeat in range(1, args.repeat + 1):
+                run = {"variant": name, "repeat": repeat, **run_set(cfg, clips, make_tracker, size)}
+                runs.append(run)
+                print(describe(run))
+    except GestureMouseError as exc:
+        print(exc, file=sys.stderr)
+        return 3
+
+    result = {
+        "date": datetime.now().isoformat(timespec="seconds"),
+        "note": args.note,
+        "measure": "software pipeline latency: frame arrival to mouse action, in ms",
+        "machine": machine_record(),
+        "clip_count": len(clips),
+        "labels": dict(Counter(c.label for c in clips)),
+        "spread": spread(runs),
+        "runs": runs,
+    }
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = args.output or OUT_DIR / f"replay-{datetime.now():%Y%m%d-%H%M%S}.json"
+    path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Saved {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

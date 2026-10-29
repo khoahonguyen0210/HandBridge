@@ -2,72 +2,27 @@ from __future__ import annotations
 
 import argparse
 import json
-import platform
 import sys
 import time
 from datetime import datetime
-from importlib import metadata
 from pathlib import Path
-
-import numpy as np
 
 from gesture_mouse.app import GestureMouseApp, OpenCvDisplay, make_camera
 from gesture_mouse.config import load_config
 from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.gesture_recognizer import HandObservation
 from gesture_mouse.hand_tracker import HandTracker
-from gesture_mouse.metrics import CpuMeter, FrameGapCounter, Recorder
+from gesture_mouse.metrics import (
+    CpuMeter,
+    FrameGapCounter,
+    Recorder,
+    machine_record,
+    rounded,
+    stage_table,
+)
 from gesture_mouse.mouse_controller import DryRunBackend, MouseController
+from gesture_mouse.replay import CountingTracker, NoDisplay
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "benchmarks"
-PACKAGES = ("mediapipe", "opencv-contrib-python", "numpy", "pyautogui", "gesture-mouse")
-
-
-class NoDisplay:
-    def show(self, frame: np.ndarray) -> None:
-        pass
-
-    def poll_key(self) -> int:
-        return -1
-
-    def is_open(self) -> bool:
-        return True
-
-    def close(self) -> None:
-        pass
-
-
-class CountingTracker:
-    def __init__(self, tracker: HandTracker) -> None:
-        self.tracker = tracker
-        self.hand_frames = 0
-
-    def start(self) -> None:
-        self.tracker.start()
-
-    def detect(self, frame: np.ndarray, timestamp_ms: int) -> HandObservation | None:
-        obs = self.tracker.detect(frame, timestamp_ms)
-        self.hand_frames += obs is not None
-        return obs
-
-    def close(self) -> None:
-        self.tracker.close()
-
-
-def versions() -> dict[str, str]:
-    out = {}
-    for name in PACKAGES:
-        try:
-            out[name] = metadata.version(name)
-        except metadata.PackageNotFoundError:
-            out[name] = "not installed"
-    return out
-
-
-def print_table(stages: dict[str, dict[str, float]]) -> None:
-    print(f"{'stage':<11}{'p50':>9}{'p95':>9}{'p99':>9}{'max':>9}  (ms)")
-    for stage, s in stages.items():
-        print(f"{stage:<11}{s['p50']:>9.2f}{s['p95']:>9.2f}{s['p99']:>9.2f}{s['max']:>9.2f}")
 
 
 def main() -> int:
@@ -124,20 +79,12 @@ def main() -> int:
         if display is not None:
             display.close()
 
-    stages = {
-        stage: {k: round(v, 3) for k, v in summary.items()}
-        for stage, summary in app.metrics.summary().items()
-    }
+    stages = rounded(app.metrics.summary())
     result = {
         "date": datetime.now().isoformat(timespec="seconds"),
         "note": args.note,
         "measure": "software pipeline time per frame, in ms (not end-to-end latency)",
-        "machine": {
-            "platform": platform.platform(),
-            "processor": platform.processor(),
-            "python": sys.version.split()[0],
-            "packages": versions(),
-        },
+        "machine": machine_record(),
         "camera": {
             "backend": cfg.camera.backend,
             "reported": camera.reported,
@@ -164,7 +111,7 @@ def main() -> int:
     print(f"frames with a hand: {hand_frames}; failed reads: {failed}")
     print(f"missed camera frames: {app.gaps.missed} ({result['missed_frame_pct']}%)")
     print(f"CPU: {result['cpu']['one_core_pct']}% of one core")
-    print_table(stages)
+    print(stage_table(stages))
     print(f"Saved {path}")
     return 0
 

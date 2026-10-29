@@ -2,13 +2,17 @@ from __future__ import annotations
 
 import math
 import os
+import platform
+import sys
 import time
 from collections import deque
 from collections.abc import Callable, Iterable
+from importlib import metadata
 from types import TracebackType
 
 STAGES = ("capture", "preprocess", "inference", "recognize", "dispatch", "draw", "display")
 SERIES = (*STAGES, "frame_age", "total")
+PACKAGES = ("mediapipe", "opencv-contrib-python", "numpy", "pyautogui", "gesture-mouse")
 
 
 def percentile(data: list[float], q: float) -> float:
@@ -123,3 +127,34 @@ class CpuMeter:
         busy = self._cpu() - self._start_cpu
         one_core = 100.0 * busy / wall if wall > 0 else 0.0
         return {"one_core_pct": one_core, "machine_pct": one_core / self.cores}
+
+
+def package_versions() -> dict[str, str]:
+    out = {}
+    for name in PACKAGES:
+        try:
+            out[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            out[name] = "not installed"
+    return out
+
+
+def machine_record() -> dict[str, object]:
+    return {
+        "platform": platform.platform(),
+        "processor": platform.processor(),
+        "cores": os.cpu_count(),
+        "python": sys.version.split()[0],
+        "packages": package_versions(),
+    }
+
+
+def rounded(summary: dict[str, dict[str, float]], digits: int = 3) -> dict[str, dict[str, float]]:
+    return {stage: {k: round(v, digits) for k, v in s.items()} for stage, s in summary.items()}
+
+
+def stage_table(stages: dict[str, dict[str, float]]) -> str:
+    lines = [f"{'stage':<11}{'p50':>9}{'p95':>9}{'p99':>9}{'max':>9}  (ms)"]
+    for stage, s in stages.items():
+        lines.append(f"{stage:<11}{s['p50']:>9.2f}{s['p95']:>9.2f}{s['p99']:>9.2f}{s['max']:>9.2f}")
+    return "\n".join(lines)
