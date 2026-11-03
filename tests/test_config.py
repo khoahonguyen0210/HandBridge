@@ -99,3 +99,12 @@ def test_bad_toml_reported(tmp_path: Path) -> None:
 def test_quit_keys_must_be_single_characters(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="one character"):
         load_config(write(tmp_path, '[control]\nquit_keys = ["quit"]\n'))
+
+
+def test_running_mode_must_be_known() -> None:
+    with pytest.raises(ConfigError, match="running_mode"):
+        load_config(overrides={"tracker": {"running_mode": "image"}})
+    assert (
+        load_config(overrides={"tracker": {"running_mode": "live_stream"}}).tracker.running_mode
+        == "live_stream"
+    )

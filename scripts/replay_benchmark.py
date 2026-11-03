@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from collections import Counter
@@ -8,9 +9,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from gesture_mouse.config import AppConfig, load_config
+from gesture_mouse.config import RUNNING_MODES, AppConfig, load_config, validate
 from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.hand_tracker import HandTracker
+from gesture_mouse.hand_tracker import HandTracker, create_tracker
 from gesture_mouse.metrics import machine_record
 from gesture_mouse.replay import load_labels, parse_size, run_set
 
@@ -20,16 +21,25 @@ OUT_DIR = ROOT / "output" / "replay"
 
 
 def make_tracker(cfg: AppConfig) -> HandTracker:
-    return HandTracker(cfg.tracker)
+    return create_tracker(cfg.tracker)
+
+
+def with_mode(cfg: AppConfig, mode: str) -> AppConfig:
+    return dataclasses.replace(cfg, tracker=dataclasses.replace(cfg.tracker, running_mode=mode))
+
+
+def variant_name(cfg: AppConfig, size: tuple[int, int] | None) -> str:
+    res = f"{size[0]}x{size[1]}" if size else "recorded"
+    return f"{cfg.tracker.running_mode}/{res}"
 
 
 def describe(run: dict[str, Any]) -> str:
     acc = run["accuracy"]
     age = run["stages_ms"]["frame_age"]
     return (
-        f"{run['variant']:<16}{run['repeat']:>4}{acc['correct']:>5}/{acc['clips']:<4}"
+        f"{run['variant']:<26}{run['repeat']:>4}{acc['correct']:>5}/{acc['clips']:<4}"
         f"{100 * acc['accuracy']:>7.1f}%{age['p50']:>9.2f}{age['p95']:>9.2f}{age['p99']:>9.2f}"
-        f"{run['skipped_frame_pct']:>9.2f}%"
+        f"{run['skipped_frame_pct']:>9.2f}%{run['dropped_by_mediapipe_pct']:>9.2f}%"
     )
 
 
@@ -51,6 +61,9 @@ def main() -> int:
     parser.add_argument(
         "--resolution", nargs="*", default=[], help="resize frames, for example 640x360"
     )
+    parser.add_argument(
+        "--mode", nargs="*", choices=RUNNING_MODES, default=[], help="tracker running modes"
+    )
     parser.add_argument("--repeat", type=int, default=2, help="runs of the whole set")
     parser.add_argument("--note", default="", help="conditions: light, power plan, other apps")
     parser.add_argument("--output", type=Path)
@@ -63,6 +76,9 @@ def main() -> int:
         cfg = load_config(args.config)
         clips = load_labels(args.clips)
         sizes = [parse_size(text) for text in args.resolution] or [None]
+        configs = [with_mode(cfg, mode) for mode in args.mode] or [cfg]
+        for each in configs:
+            validate(each)
     except GestureMouseError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -70,16 +86,21 @@ def main() -> int:
     runs: list[dict[str, Any]] = []
     print(f"{len(clips)} clips: {dict(Counter(c.label for c in clips))}")
     print(
-        f"{'variant':<16}{'run':>4}{'correct':>10}{'acc':>8}"
-        f"{'p50':>9}{'p95':>9}{'p99':>9}{'skipped':>10}"
+        f"{'variant':<26}{'run':>4}{'correct':>10}{'acc':>8}"
+        f"{'p50':>9}{'p95':>9}{'p99':>9}{'skipped':>10}{'dropped':>10}"
     )
     try:
-        for size in sizes:
-            name = f"{size[0]}x{size[1]}" if size else "recorded"
-            for repeat in range(1, args.repeat + 1):
-                run = {"variant": name, "repeat": repeat, **run_set(cfg, clips, make_tracker, size)}
-                runs.append(run)
-                print(describe(run))
+        for each in configs:
+            for size in sizes:
+                name = variant_name(each, size)
+                for repeat in range(1, args.repeat + 1):
+                    run = {
+                        "variant": name,
+                        "repeat": repeat,
+                        **run_set(each, clips, make_tracker, size),
+                    }
+                    runs.append(run)
+                    print(describe(run))
     except GestureMouseError as exc:
         print(exc, file=sys.stderr)
         return 3

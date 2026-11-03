@@ -10,7 +10,7 @@ from pathlib import Path
 from gesture_mouse.app import GestureMouseApp, OpenCvDisplay, make_camera
 from gesture_mouse.config import load_config
 from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.hand_tracker import HandTracker
+from gesture_mouse.hand_tracker import create_tracker
 from gesture_mouse.metrics import (
     CpuMeter,
     FrameGapCounter,
@@ -37,7 +37,7 @@ def main() -> int:
 
     try:
         cfg = load_config(args.config)
-        tracker = CountingTracker(HandTracker(cfg.tracker))
+        tracker = CountingTracker(create_tracker(cfg.tracker))
     except GestureMouseError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -90,6 +90,8 @@ def main() -> int:
             "reported": camera.reported,
             "latest_frame_only": cfg.camera.latest_frame_only,
         },
+        "running_mode": cfg.tracker.running_mode,
+        "tracker": tracker.stats(),
         "frames": frames,
         "warmup": args.warmup,
         "frames_with_hand": hand_frames,

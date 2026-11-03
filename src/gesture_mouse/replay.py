@@ -198,6 +198,7 @@ class ClipResult:
     hand_frames: int
     skipped: int
     counts: dict[str, int] = field(default_factory=dict)
+    tracker: dict[str, Any] = field(default_factory=dict)
 
 
 def accuracy_report(results: Iterable[ClipResult]) -> dict[str, Any]:
@@ -250,6 +251,14 @@ class CountingTracker:
         self.hand_frames += obs is not None
         return obs
 
+    @property
+    def result_timestamp_ms(self) -> int | None:
+        return getattr(self.tracker, "result_timestamp_ms", None)
+
+    def stats(self) -> dict[str, Any]:
+        stats = getattr(self.tracker, "stats", None)
+        return stats() if callable(stats) else {}
+
     def close(self) -> None:
         self.tracker.close()
 
@@ -271,8 +280,8 @@ def run_clip(
         counting.start()
         width, height = size or (640, 480)
         blank = np.zeros((height, width, 3), dtype=np.uint8)
-        for i in range(warmup_frames):
-            tracker.detect(blank, i)
+        for _ in range(warmup_frames):
+            tracker.detect(blank, int(time.perf_counter() * 1000))
         camera.open()
         app = GestureMouseApp(cfg, camera, counting, mouse, NoDisplay(), dry_run=True, draw=draw)
         app.metrics = metrics
@@ -294,6 +303,7 @@ def run_clip(
         hand_frames=counting.hand_frames,
         skipped=camera.skipped,
         counts={kind.value: n for kind, n in mouse.counts.items()},
+        tracker=counting.stats(),
     )
 
 
@@ -313,7 +323,12 @@ def run_set(
     ]
     frames = sum(r.frames for r in results)
     skipped = sum(r.skipped for r in results)
+    sent = sum(r.tracker.get("frames_sent", 0) for r in results)
+    dropped = sum(r.tracker.get("dropped_by_mediapipe", 0) for r in results)
     return {
+        "running_mode": cfg.tracker.running_mode,
+        "dropped_by_mediapipe": dropped,
+        "dropped_by_mediapipe_pct": 100.0 * dropped / sent if sent else 0.0,
         "accuracy": accuracy_report(results),
         "frames": frames,
         "frames_with_hand": sum(r.hand_frames for r in results),

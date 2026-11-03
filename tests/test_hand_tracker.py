@@ -4,13 +4,19 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import numpy as np
 import pytest
 
 from gesture_mouse.config import TrackerConfig
 from gesture_mouse.errors import ModelNotFoundError
-from gesture_mouse.hand_tracker import HandTracker, observation_from_result
+from gesture_mouse.hand_tracker import (
+    HandTracker,
+    LiveStreamHandTracker,
+    create_tracker,
+    observation_from_result,
+)
 
 
 def fake_result(hands: int = 1, with_handedness: bool = True) -> SimpleNamespace:
@@ -98,5 +104,113 @@ def test_real_model_runs_on_a_blank_frame() -> None:
     tracker = HandTracker(TrackerConfig())
     try:
         assert tracker.detect(np.zeros((480, 640, 3), np.uint8), 1) is None
+    finally:
+        tracker.close()
+
+
+class FakeCv2:
+    COLOR_BGR2RGB = 4
+
+    @staticmethod
+    def cvtColor(frame: np.ndarray, code: int) -> np.ndarray:  # noqa: N802
+        return frame[:, :, ::-1]
+
+
+class FakeMp:
+    class ImageFormat:
+        SRGB = 1
+
+    @staticmethod
+    def Image(image_format: int, data: np.ndarray) -> SimpleNamespace:  # noqa: N802
+        return SimpleNamespace(data=data)
+
+
+class AsyncLandmarker:
+    def __init__(self) -> None:
+        self.calls: list[int] = []
+        self.closed = False
+
+    def detect_async(self, image: object, ts: int) -> None:
+        self.calls.append(ts)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def live_tracker(tmp_path: Path, max_pending: int = 64) -> tuple[Any, AsyncLandmarker, list]:
+    model = tmp_path / "hand.task"
+    model.write_bytes(b"x")
+    now = [0.0]
+    tracker = LiveStreamHandTracker(
+        TrackerConfig(model_path=str(model), running_mode="live_stream"),
+        clock=lambda: now[0],
+        max_pending=max_pending,
+    )
+    landmarker = AsyncLandmarker()
+    tracker._landmarker, tracker._mp, tracker._cv2 = landmarker, FakeMp, FakeCv2
+    return tracker, landmarker, now
+
+
+FRAME = np.zeros((4, 4, 3), np.uint8)
+
+
+def test_live_stream_returns_the_latest_result(tmp_path: Path) -> None:
+    tracker, landmarker, now = live_tracker(tmp_path)
+    assert tracker.detect(FRAME, 100) is None
+    assert landmarker.calls == [100]
+    now[0] = 0.025
+    tracker._on_result(fake_result(), None, 100)
+    assert tracker.result_timestamp_ms == 100
+    obs = tracker.detect(FRAME, 133)
+    assert obs is not None and obs.handedness == "Right"
+    stats = tracker.stats()
+    assert stats["frames_sent"] == 2 and stats["results"] == 1
+    assert stats["result_ms"]["p50"] == pytest.approx(25.0)
+
+
+def test_live_stream_counts_frames_mediapipe_skipped(tmp_path: Path) -> None:
+    tracker, _, _ = live_tracker(tmp_path)
+    for ts in (10, 20, 30, 40):
+        tracker.detect(FRAME, ts)
+    tracker._on_result(fake_result(hands=0), None, 30)
+    assert tracker.stats()["dropped_by_mediapipe"] == 2
+    assert tracker.detect(FRAME, 50) is None
+    assert list(tracker._pending) == [40, 50]
+
+
+def test_live_stream_bounds_pending_frames(tmp_path: Path) -> None:
+    tracker, _, _ = live_tracker(tmp_path, max_pending=3)
+    for ts in range(1, 7):
+        tracker.detect(FRAME, ts)
+    assert list(tracker._pending) == [4, 5, 6]
+    assert tracker.dropped == 3
+
+
+def test_live_stream_asks_for_a_callback(tmp_path: Path) -> None:
+    tracker, _, _ = live_tracker(tmp_path)
+    assert tracker._extra_options() == {"result_callback": tracker._on_result}
+    assert tracker.running_mode == "LIVE_STREAM"
+    assert HandTracker.running_mode == "VIDEO"
+
+
+def test_create_tracker_follows_the_config(tmp_path: Path) -> None:
+    model = tmp_path / "hand.task"
+    model.write_bytes(b"x")
+    video = create_tracker(TrackerConfig(model_path=str(model)))
+    live = create_tracker(TrackerConfig(model_path=str(model), running_mode="live_stream"))
+    assert type(video) is HandTracker
+    assert isinstance(live, LiveStreamHandTracker)
+
+
+@pytest.mark.hardware
+def test_real_model_in_live_stream_mode() -> None:
+    import time
+
+    tracker = LiveStreamHandTracker(TrackerConfig(running_mode="live_stream"))
+    try:
+        for i in range(5):
+            tracker.detect(np.zeros((480, 640, 3), np.uint8), i * 33)
+            time.sleep(0.05)
+        assert tracker.stats()["results"] >= 1
     finally:
         tracker.close()

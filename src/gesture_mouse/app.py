@@ -17,7 +17,7 @@ from gesture_mouse.errors import (
     ModelNotFoundError,
 )
 from gesture_mouse.gesture_recognizer import GestureRecognizer, HandObservation
-from gesture_mouse.hand_tracker import HandTracker
+from gesture_mouse.hand_tracker import create_tracker
 from gesture_mouse.latest_frame import LatestFrameCamera
 from gesture_mouse.metrics import FpsCounter, FrameGapCounter, Recorder
 from gesture_mouse.mouse_controller import (
@@ -149,7 +149,8 @@ class GestureMouseApp:
                 self.mouse.apply(action)
             self._watchdog(obs)
             self.mouse.end_frame(out.state)
-        m.add("frame_age", self.clock() * 1000.0 - t_ms)
+        source_ms = getattr(self.tracker, "result_timestamp_ms", None)
+        m.add("frame_age", self.clock() * 1000.0 - (t_ms if source_ms is None else source_ms))
         fps = self.fps.tick(self.clock())
         with m.time("draw"):
             self.draw(
@@ -202,7 +203,7 @@ def run_app(
     cfg: AppConfig,
     dry_run: bool = False,
     camera_factory: Callable[[CameraConfig], CameraLike] = Camera,
-    tracker_factory: Callable[[TrackerConfig], TrackerLike] = HandTracker,
+    tracker_factory: Callable[[TrackerConfig], TrackerLike] = create_tracker,
     backend_factory: Callable[[], MouseBackend] = PyAutoGuiBackend,
     display_factory: Callable[[str], Display] = OpenCvDisplay,
     draw: Callable[..., None] = draw_overlay,

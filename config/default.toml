@@ -17,6 +17,7 @@ model_path = "models/hand_landmarker.task"
 min_hand_detection_confidence = 0.5
 min_hand_presence_confidence = 0.5
 min_tracking_confidence = 0.5
+running_mode = "video"          # "video" (every frame in order) or "live_stream" (MediaPipe drops frames when busy)
 
 [gesture]
 pinch_on = 0.30                 # fingertip gap / hand size below this starts a pinch

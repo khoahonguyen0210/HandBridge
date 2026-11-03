@@ -9,6 +9,7 @@ from typing import Any
 from gesture_mouse.errors import ConfigError
 
 CAMERA_BACKENDS = ("auto", "dshow", "msmf")
+RUNNING_MODES = ("video", "live_stream")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 SPECIAL_KEYS = ("Esc",)
 
@@ -31,6 +32,7 @@ class TrackerConfig:
     min_hand_detection_confidence: float = 0.5
     min_hand_presence_confidence: float = 0.5
     min_tracking_confidence: float = 0.5
+    running_mode: str = "video"
 
 
 @dataclass(frozen=True)
@@ -122,6 +124,8 @@ def validate(cfg: AppConfig) -> None:
 
     if not t.model_path:
         p.append("tracker.model_path must not be empty")
+    if t.running_mode not in RUNNING_MODES:
+        p.append(f"tracker.running_mode must be one of {', '.join(RUNNING_MODES)}")
     for name in (
         "min_hand_detection_confidence",
         "min_hand_presence_confidence",
