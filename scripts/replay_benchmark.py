@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import itertools
 import json
 import sys
 from collections import Counter
@@ -9,9 +10,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from gesture_mouse.config import RUNNING_MODES, AppConfig, load_config, validate
-from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.hand_tracker import HandTracker, create_tracker
+from gesture_mouse.config import DELEGATES, RUNNING_MODES, AppConfig, load_config, validate
+from gesture_mouse.errors import ConfigError, GestureMouseError
+from gesture_mouse.hand_tracker import HandTracker, create_tracker, resolve_model_path
 from gesture_mouse.metrics import machine_record
 from gesture_mouse.replay import load_labels, parse_size, run_set
 
@@ -24,20 +25,35 @@ def make_tracker(cfg: AppConfig) -> HandTracker:
     return create_tracker(cfg.tracker)
 
 
-def with_mode(cfg: AppConfig, mode: str) -> AppConfig:
-    return dataclasses.replace(cfg, tracker=dataclasses.replace(cfg.tracker, running_mode=mode))
+def variants(
+    cfg: AppConfig, modes: list[str], delegates: list[str], models: list[str]
+) -> list[AppConfig]:
+    out = []
+    t = cfg.tracker
+    for mode, delegate, model in itertools.product(
+        modes or [t.running_mode], delegates or [t.delegate], models or [t.model_path]
+    ):
+        tracker = dataclasses.replace(t, running_mode=mode, delegate=delegate, model_path=model)
+        out.append(dataclasses.replace(cfg, tracker=tracker))
+    return out
 
 
 def variant_name(cfg: AppConfig, size: tuple[int, int] | None) -> str:
+    t = cfg.tracker
     res = f"{size[0]}x{size[1]}" if size else "recorded"
-    return f"{cfg.tracker.running_mode}/{res}"
+    return f"{t.running_mode}/{t.delegate}/{Path(t.model_path).stem}/{res}"
+
+
+def model_bytes(path: str) -> int | None:
+    model = resolve_model_path(path)
+    return model.stat().st_size if model.is_file() else None
 
 
 def describe(run: dict[str, Any]) -> str:
     acc = run["accuracy"]
     age = run["stages_ms"]["frame_age"]
     return (
-        f"{run['variant']:<26}{run['repeat']:>4}{acc['correct']:>5}/{acc['clips']:<4}"
+        f"{run['variant']:<34}{run['repeat']:>4}{acc['correct']:>5}/{acc['clips']:<4}"
         f"{100 * acc['accuracy']:>7.1f}%{age['p50']:>9.2f}{age['p95']:>9.2f}{age['p99']:>9.2f}"
         f"{run['skipped_frame_pct']:>9.2f}%{run['dropped_by_mediapipe_pct']:>9.2f}%"
     )
@@ -64,6 +80,8 @@ def main() -> int:
     parser.add_argument(
         "--mode", nargs="*", choices=RUNNING_MODES, default=[], help="tracker running modes"
     )
+    parser.add_argument("--delegate", nargs="*", choices=DELEGATES, default=[])
+    parser.add_argument("--model", nargs="*", default=[], help="hand landmarker .task files")
     parser.add_argument("--repeat", type=int, default=2, help="runs of the whole set")
     parser.add_argument("--note", default="", help="conditions: light, power plan, other apps")
     parser.add_argument("--output", type=Path)
@@ -76,7 +94,7 @@ def main() -> int:
         cfg = load_config(args.config)
         clips = load_labels(args.clips)
         sizes = [parse_size(text) for text in args.resolution] or [None]
-        configs = [with_mode(cfg, mode) for mode in args.mode] or [cfg]
+        configs = variants(cfg, args.mode, args.delegate, args.model)
         for each in configs:
             validate(each)
     except GestureMouseError as exc:
@@ -84,9 +102,10 @@ def main() -> int:
         return 2
 
     runs: list[dict[str, Any]] = []
+    failed: list[dict[str, str]] = []
     print(f"{len(clips)} clips: {dict(Counter(c.label for c in clips))}")
     print(
-        f"{'variant':<26}{'run':>4}{'correct':>10}{'acc':>8}"
+        f"{'variant':<34}{'run':>4}{'correct':>10}{'acc':>8}"
         f"{'p50':>9}{'p95':>9}{'p99':>9}{'skipped':>10}{'dropped':>10}"
     )
     try:
@@ -94,10 +113,17 @@ def main() -> int:
             for size in sizes:
                 name = variant_name(each, size)
                 for repeat in range(1, args.repeat + 1):
+                    try:
+                        measured = run_set(each, clips, make_tracker, size)
+                    except ConfigError as exc:
+                        failed.append({"variant": name, "error": " ".join(exc.problems)})
+                        print(f"{name:<34} failed: {failed[-1]['error']}")
+                        break
                     run = {
                         "variant": name,
                         "repeat": repeat,
-                        **run_set(each, clips, make_tracker, size),
+                        "model_bytes": model_bytes(each.tracker.model_path),
+                        **measured,
                     }
                     runs.append(run)
                     print(describe(run))
@@ -113,6 +139,7 @@ def main() -> int:
         "clip_count": len(clips),
         "labels": dict(Counter(c.label for c in clips)),
         "spread": spread(runs),
+        "failed": failed,
         "runs": runs,
     }
     OUT_DIR.mkdir(parents=True, exist_ok=True)

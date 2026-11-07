@@ -20,7 +20,7 @@ from gesture_mouse.metrics import (
     stage_table,
 )
 from gesture_mouse.mouse_controller import DryRunBackend, MouseController
-from gesture_mouse.replay import CountingTracker, NoDisplay
+from gesture_mouse.replay import CountingTracker, NoDisplay, parse_size
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "benchmarks"
 
@@ -32,11 +32,16 @@ def main() -> int:
     parser.add_argument("--config", type=Path)
     parser.add_argument("--no-show", action="store_true", help="do not open the preview window")
     parser.add_argument("--note", default="", help="conditions: hand or no hand, light, power")
+    parser.add_argument("--resolution", help="ask the camera for this size, for example 1280x720")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
 
     try:
-        cfg = load_config(args.config)
+        overrides = {}
+        if args.resolution:
+            width, height = parse_size(args.resolution)
+            overrides["camera"] = {"width": width, "height": height}
+        cfg = load_config(args.config, overrides)
         tracker = CountingTracker(create_tracker(cfg.tracker))
     except GestureMouseError as exc:
         print(exc, file=sys.stderr)

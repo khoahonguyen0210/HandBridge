@@ -108,3 +108,8 @@ def test_running_mode_must_be_known() -> None:
         load_config(overrides={"tracker": {"running_mode": "live_stream"}}).tracker.running_mode
         == "live_stream"
     )
+
+
+def test_delegate_must_be_known() -> None:
+    with pytest.raises(ConfigError, match="delegate"):
+        load_config(overrides={"tracker": {"delegate": "npu"}})

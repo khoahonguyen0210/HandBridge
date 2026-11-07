@@ -17,6 +17,7 @@ model_path = "models/hand_landmarker.task"
 min_hand_detection_confidence = 0.5
 min_hand_presence_confidence = 0.5
 min_tracking_confidence = 0.5
+delegate = "cpu"                # "cpu" or "gpu"; the Windows MediaPipe package has no GPU support
 running_mode = "video"          # "video" (every frame in order) or "live_stream" (MediaPipe drops frames when busy)
 
 [gesture]

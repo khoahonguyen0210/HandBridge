@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from gesture_mouse.config import TrackerConfig
-from gesture_mouse.errors import ModelNotFoundError
+from gesture_mouse.errors import ConfigError, ModelNotFoundError
 from gesture_mouse.gesture_recognizer import HandObservation
 from gesture_mouse.metrics import summarize
 
@@ -72,8 +72,9 @@ class HandTracker:
         import mediapipe as mp
         from mediapipe.tasks.python import BaseOptions, vision
 
+        delegate = getattr(BaseOptions.Delegate, self.cfg.delegate.upper())
         options = vision.HandLandmarkerOptions(
-            base_options=BaseOptions(model_asset_path=str(self.model_path)),
+            base_options=BaseOptions(model_asset_path=str(self.model_path), delegate=delegate),
             running_mode=getattr(vision.RunningMode, self.running_mode),
             num_hands=1,
             min_hand_detection_confidence=self.cfg.min_hand_detection_confidence,
@@ -83,8 +84,22 @@ class HandTracker:
         )
         self._mp = mp
         self._cv2 = cv2
-        self._landmarker = vision.HandLandmarker.create_from_options(options)
-        log.info("Hand model loaded from %s (%s mode)", self.model_path, self.running_mode)
+        try:
+            self._landmarker = vision.HandLandmarker.create_from_options(options)
+        except (NotImplementedError, RuntimeError) as exc:
+            if self.cfg.delegate == "cpu":
+                raise
+            reason = str(exc).strip().splitlines()[-1]
+            raise ConfigError(
+                f"tracker.delegate = {self.cfg.delegate!r} does not work with this MediaPipe "
+                f"package ({reason}). Use delegate = 'cpu'."
+            ) from exc
+        log.info(
+            "Hand model loaded from %s (%s mode, %s)",
+            self.model_path,
+            self.running_mode,
+            self.cfg.delegate.upper(),
+        )
 
     def _extra_options(self) -> dict[str, Any]:
         return {}
