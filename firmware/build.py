@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 TEST = ROOT / "test"
 FUZZ = ROOT / "fuzz"
+SEEDS = FUZZ / "corpus"
 OUT = ROOT / "build"
 LIBRARY = [SRC / "protocol.c", SRC / "device.c"]
 PROGRAMS = {
@@ -58,7 +59,13 @@ def find_msvc() -> Compiler | None:
     return Compiler("msvc", cl, cl, env, msvc=True) if env and cl else None
 
 
-def find_compiler() -> Compiler | None:
+def find_compiler(name: str | None = None) -> Compiler | None:
+    if name == "msvc":
+        return find_msvc()
+    if name:
+        cc = shutil.which(name)
+        cxx = shutil.which(C_PAIRS.get(name, name))
+        return Compiler(name, cc, cxx, dict(os.environ), msvc=False) if cc else None
     if sys.platform == "win32":
         msvc = find_msvc()
         if msvc:
@@ -152,6 +159,7 @@ def fuzz(compiler: Compiler, seconds: int) -> int:
     run = [
         str(target),
         str(corpus),
+        str(SEEDS),
         f"-max_total_time={seconds}",
         "-max_len=256",
         "-print_final_stats=1",
@@ -164,11 +172,12 @@ def main() -> int:
     parser.add_argument("--test", action="store_true", help="run the C and C++ tests")
     parser.add_argument("--sanitize", action="store_true", help="build with sanitizers")
     parser.add_argument("--fuzz", type=int, metavar="SECONDS", help="run libFuzzer for SECONDS")
+    parser.add_argument("--compiler", help="msvc, gcc, clang, or cc (default: first found)")
     args = parser.parse_args()
 
-    compiler = find_compiler()
+    compiler = find_compiler(args.compiler)
     if compiler is None:
-        print("No C compiler found (gcc, clang, or MSVC).", file=sys.stderr)
+        print(f"No C compiler found ({args.compiler or 'gcc, clang, or MSVC'}).", file=sys.stderr)
         return 1
     print(f"Compiler: {compiler.name} ({compiler.cc})")
     try:

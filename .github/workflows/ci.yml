@@ -32,6 +32,16 @@ jobs:
       - name: Tests (no camera or mouse needed)
         run: python -m pytest -q -m "not hardware"
 
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Fuzz the C parser with libFuzzer and sanitizers for 60 seconds
+        run: python firmware/build.py --fuzz 60 --compiler clang
+
   wokwi-firmware:
     runs-on: ubuntu-latest
     steps:
