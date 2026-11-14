@@ -11,6 +11,9 @@ from gesture_mouse.errors import ConfigError
 CAMERA_BACKENDS = ("auto", "dshow", "msmf")
 RUNNING_MODES = ("video", "live_stream")
 DELEGATES = ("cpu", "gpu")
+DEVICE_BACKENDS = ("dry_run",)
+DEVICE_POSES = ("open_palm", "fist", "three_fingers", "pinky")
+POSE_KEYS = ("light_on_pose", "light_off_pose", "brightness_up_pose", "brightness_down_pose")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 SPECIAL_KEYS = ("Esc",)
 
@@ -81,6 +84,18 @@ class LoggingConfig:
 
 
 @dataclass(frozen=True)
+class DeviceConfig:
+    enabled: bool = False
+    backend: str = "dry_run"
+    hold_ms: int = 1000
+    cooldown_ms: int = 2000
+    light_on_pose: str = "open_palm"
+    light_off_pose: str = "fist"
+    brightness_up_pose: str = "three_fingers"
+    brightness_down_pose: str = "pinky"
+
+
+@dataclass(frozen=True)
 class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
@@ -89,6 +104,7 @@ class AppConfig:
     ui: UiConfig = field(default_factory=UiConfig)
     control: ControlConfig = field(default_factory=ControlConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
+    devices: DeviceConfig = field(default_factory=DeviceConfig)
 
 
 Overrides = dict[str, dict[str, Any]]
@@ -182,6 +198,20 @@ def validate(cfg: AppConfig) -> None:
             p.append(f"control key {key!r} must be one character or 'Esc'")
     if ctl.pause_key in ctl.quit_keys:
         p.append("control.pause_key must differ from control.quit_keys")
+
+    d = cfg.devices
+    if d.backend not in DEVICE_BACKENDS:
+        p.append(f"devices.backend must be one of {', '.join(DEVICE_BACKENDS)}")
+    if d.hold_ms <= 0:
+        p.append("devices.hold_ms must be greater than 0")
+    if d.cooldown_ms < 0:
+        p.append("devices.cooldown_ms must be 0 or greater")
+    poses = [getattr(d, key) for key in POSE_KEYS if getattr(d, key)]
+    for key in POSE_KEYS:
+        if getattr(d, key) and getattr(d, key) not in DEVICE_POSES:
+            p.append(f"devices.{key} must be empty or one of {', '.join(DEVICE_POSES)}")
+    if len(poses) != len(set(poses)):
+        p.append("each device action needs a different pose")
 
     if cfg.logging.level.upper() not in LOG_LEVELS:
         p.append(f"logging.level must be one of {', '.join(LOG_LEVELS)}")

@@ -52,3 +52,13 @@ quit_keys = ["q", "Esc"]
 [logging]
 level = "INFO"                  # DEBUG, INFO, WARNING, ERROR, or CRITICAL
 # file = "output/logs/gesture_mouse.log"
+
+[devices]
+enabled = false                 # turn on light actions from held hand poses
+backend = "dry_run"             # "dry_run" prints each action instead of sending it
+hold_ms = 1000                  # hold a pose this long to send one action
+cooldown_ms = 2000              # shortest time between two device actions
+light_on_pose = "open_palm"     # poses: "open_palm", "fist", "three_fingers", "pinky", or "" for none
+light_off_pose = "fist"
+brightness_up_pose = "three_fingers"
+brightness_down_pose = "pinky"

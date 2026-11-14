@@ -61,6 +61,13 @@ def _units(pose: str, ratio: float) -> dict[int, tuple[float, float]]:
         p.update(THUMB_TUCKED)
         _fold(p, "ring")
         _fold(p, "pinky")
+    elif pose == "three_fingers":
+        p.update(THUMB_TUCKED)
+        _fold(p, "pinky")
+    elif pose == "pinky":
+        p.update(THUMB_TUCKED)
+        for finger in ("index", "middle", "ring"):
+            _fold(p, finger)
     elif pose in ("pinch_left", "half_pinch"):
         p[4] = (tx, ty)
         p[8] = (tx + ratio, ty)

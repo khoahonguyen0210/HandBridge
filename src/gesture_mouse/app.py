@@ -8,7 +8,13 @@ from typing import Any, Protocol
 import numpy as np
 
 from gesture_mouse.camera import Camera
-from gesture_mouse.config import AppConfig, CameraConfig, TrackerConfig
+from gesture_mouse.config import AppConfig, CameraConfig, DeviceConfig, TrackerConfig
+from gesture_mouse.devices import (
+    DeviceBackend,
+    DeviceController,
+    DeviceGestures,
+    make_device_backend,
+)
 from gesture_mouse.errors import (
     CameraLostError,
     CameraOpenError,
@@ -106,6 +112,7 @@ class GestureMouseApp:
         clock: Callable[[], float] = time.perf_counter,
         max_frames: int | None = None,
         mirror: Callable[[np.ndarray], np.ndarray] = mirror_frame,
+        devices: DeviceController | None = None,
     ) -> None:
         self.cfg = cfg
         self.camera = camera
@@ -116,6 +123,8 @@ class GestureMouseApp:
         self.draw = draw
         self.clock = clock
         self.recognizer = GestureRecognizer(cfg.gesture, cfg.cursor)
+        self.devices = devices
+        self.device_gestures = DeviceGestures(cfg.devices, cfg.gesture)
         self.metrics = Recorder(METRIC_SAMPLES, clock)
         self.fps = FpsCounter()
         self.gaps = FrameGapCounter(cfg.camera.fps)
@@ -149,6 +158,10 @@ class GestureMouseApp:
                 self.mouse.apply(action)
             self._watchdog(obs)
             self.mouse.end_frame(out.state)
+            if self.devices is not None:
+                device_action = self.device_gestures.update(obs, t_ms, self.enabled)
+                if device_action is not None:
+                    self.devices.apply(device_action)
         source_ms = getattr(self.tracker, "result_timestamp_ms", None)
         m.add("frame_age", self.clock() * 1000.0 - (t_ms if source_ms is None else source_ms))
         fps = self.fps.tick(self.clock())
@@ -209,8 +222,10 @@ def run_app(
     draw: Callable[..., None] = draw_overlay,
     max_frames: int | None = None,
     mirror: Callable[[np.ndarray], np.ndarray] = mirror_frame,
+    device_factory: Callable[[DeviceConfig], DeviceBackend] = make_device_backend,
 ) -> int:
     tracker: TrackerLike | None = None
+    devices: DeviceController | None = None
     mouse: MouseController | None = None
     camera: CameraLike | None = None
     display: Display | None = None
@@ -218,6 +233,8 @@ def run_app(
         tracker = tracker_factory(cfg.tracker)
         backend = DryRunBackend() if dry_run else backend_factory()
         mouse = MouseController(backend, cfg.cursor)
+        if cfg.devices.enabled:
+            devices = DeviceController(device_factory(cfg.devices))
         camera = make_camera(cfg.camera, camera_factory)
         camera.open()
         tracker.start()
@@ -232,6 +249,7 @@ def run_app(
             draw,
             max_frames=max_frames,
             mirror=mirror,
+            devices=devices,
         )
         log.info("Running%s. %s", " in dry-run mode" if dry_run else "", HELP_TEXT)
         app.run()
@@ -265,7 +283,7 @@ def run_app(
         log.exception("Unexpected error")
         return EXIT_UNEXPECTED
     finally:
-        shutdown(mouse, tracker, camera, display)
+        shutdown(mouse, tracker, camera, display, devices)
 
 
 def shutdown(
@@ -273,10 +291,12 @@ def shutdown(
     tracker: TrackerLike | None,
     camera: CameraLike | None,
     display: Display | None,
+    devices: DeviceController | None = None,
 ) -> None:
     steps: list[tuple[str, Callable[[], None] | None]] = [
         ("release mouse buttons", mouse.release_all if mouse else None),
         ("close mouse backend", mouse.close if mouse else None),
+        ("close device backend", devices.close if devices else None),
         ("close tracker", tracker.close if tracker else None),
         ("release camera", camera.release if camera else None),
         ("close window", display.close if display else None),
