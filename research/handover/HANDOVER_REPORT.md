@@ -1,6 +1,6 @@
 # Handover Report
 
-Written on 2026-10-09 and updated on 2026-10-10. Every claim in this report points to an entry in [`test_log.md`](test_log.md) or to a file in `research/repo-audit/`. Anything that was not run is marked "Not run".
+Written on 2026-10-09 and updated on 2026-10-10 and 2026-11-15. Every claim in this report points to an entry in [`test_log.md`](test_log.md) or to a file in `research/repo-audit/`. Anything that was not run is marked "Not run".
 
 ## 1. Summary
 
@@ -174,3 +174,27 @@ Open question: the guides that were read do not say whether `hand_landmarker.tas
 ## 12. Suggested next steps
 
 Run the owner checklist, record a few labeled sessions, and tune `pinch_on` and `pinch_off` from them (`evaluate_gestures.py --summarize`). Then evaluate on separate sessions.
+
+## 13. Update of 2026-11-15
+
+New since 2026-10-10. Details are in [`test_log.md`](test_log.md).
+
+| Work | State |
+|---|---|
+| Latency budget (p50, p95, p99, frame age, missed frames, CPU) | Done. The table with a hand in view needs the owner (BENCH-3) |
+| Newest frame first (`camera.latest_frame_only`) | Done and tested with fake cameras. The before and after run needs the owner (BENCH-4) |
+| Replay benchmark and clip recorder | Done. The clips need the owner (REC-2) |
+| LIVE_STREAM mode | Done. The comparison needs the clips (REPLAY-1) |
+| Delegate and frame size sweeps | Done. The GPU delegate does not work in the Windows package. The frame size sweep needs the clips (REPLAY-2) |
+| Fuzz seed inputs and a CI fuzz job | Done locally with MSVC. The Linux CI job runs after a push |
+| Light actions with a dry-run backend | Done |
+| Matter light | Not started. It needs the owner's approval (G2-1) |
+| Trained classifier | Not started. The gate is not met |
+
+### Owner checklist for the new work
+
+1. Record the replay set: `python scripts/record_clips.py <label> --count 5` for `none`, `point`, `left_click`, `right_click`, `drag`, and `scroll`. Use the same light and distance for every clip.
+2. Run `python scripts/benchmark.py --note "hand moving through gestures"` once with the default settings and once with `camera.latest_frame_only = true`.
+3. Run `python scripts/replay_benchmark.py --mode video live_stream --note "..."`.
+4. Run `python scripts/replay_benchmark.py --resolution 1280x720 640x480 320x240 --note "..."`.
+5. Copy the printed tables into `test_log.md` together with the date, the light, and the power plan.

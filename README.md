@@ -21,7 +21,7 @@
 
 </div>
 
-AI Gesture Control watches your hand through the webcam and turns what you do into mouse moves, clicks, drags, and scrolls. It can also send the same actions to a small device over a serial connection. The device code is written in C and runs on a simulated ESP32 board.
+AI Gesture Control watches your hand through the webcam and turns what you do into mouse moves, clicks, drags, and scrolls. It can also send the same actions to a small device over a serial connection. The device code is written in C and runs on a simulated ESP32 board. A held hand pose can also turn a light on or off. For now, these light actions run in a dry-run mode that only prints them.
 
 ## Overview
 
@@ -38,6 +38,11 @@ It also has a second part for anyone interested in small devices. The app can se
 - **Device protocol in C**: sends mouse actions to a device as small messages, with a check for damaged data. The device lets go of every button if the computer goes quiet.
 - **Fuzz testing**: a second parser written in C++ reads the same messages as the C parser, and the two must always agree. "Fuzzing" means feeding a program huge amounts of damaged or random input to find crashes.
 - **Wokwi demo**: the device code runs on a simulated ESP32 board with a small screen and three LEDs.
+- **Latency budget**: times every stage of each frame and reports the median (p50), the 95th percentile (p95), and the 99th percentile (p99), plus missed camera frames and CPU use.
+- **Newest frame first**: an optional capture thread keeps only the newest frame, so one slow frame does not make the next frame older.
+- **Replay benchmark**: plays recorded clips back at their real speed, so every change is measured on the same input. It reports how many clips were recognized correctly and how long each frame took.
+- **Two MediaPipe modes**: VIDEO mode handles every frame in order. LIVE_STREAM mode lets MediaPipe skip frames when it is busy. A setting picks the mode, and the replay benchmark compares the two.
+- **Light actions (dry run)**: hold a pose for one second to turn a light on or off or to change its brightness. Only these four actions exist.
 
 | Gesture | On your computer | In the Wokwi simulator (`--serial`) |
 |---|---|---|
@@ -49,24 +54,35 @@ It also has a second part for anyone interested in small devices. The app can se
 | Press `p` | Pause or resume | The screen shows `PAUSED` and any held button is released |
 | Press `q` or Esc | Quit | All buttons are released. After 5 seconds the board plays its demo |
 
+Light actions are off by default. To turn them on, set `devices.enabled = true` in your settings file. You must hold each pose for 1 second, and two actions are always at least 2 seconds apart.
+
+| Held pose | Light action |
+|---|---|
+| Open hand, all fingers straight | Light on |
+| Fist | Light off |
+| Index, middle, and ring fingers straight | Brightness up |
+| Only the little finger straight | Brightness down |
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-    W[Webcam] --> C[Camera<br/>mirror frame]
-    C --> T[Hand tracker<br/>MediaPipe, 21 points]
+    W[Webcam or<br/>replay clip] --> C[Camera<br/>newest frame, mirror]
+    C --> T[Hand tracker<br/>MediaPipe, 21 points<br/>VIDEO or LIVE_STREAM]
     T --> R[Gesture rules<br/>state machine]
     R --> M[Mouse controller]
     M --> O[Operating system mouse<br/>PyAutoGUI]
     R --> P[Preview window]
     M -.-> S[Serial backend]
     S -.-> D[C device code<br/>ESP32 in Wokwi]
+    T -.-> L[Light actions<br/>held poses, dry run]
 ```
 
-- **Camera** reads a frame and flips it like a mirror, so moving your hand right moves the cursor right.
-- **Hand tracker** uses MediaPipe's ready-made hand model to find 21 points on your hand.
+- **Camera** reads a frame and flips it like a mirror, so moving your hand right moves the cursor right. With `camera.latest_frame_only = true`, a thread reads the camera and keeps only the newest frame. In the replay benchmark, a recorded clip takes the place of the webcam.
+- **Hand tracker** uses MediaPipe's ready-made hand model to find 21 points on your hand. In VIDEO mode, the app waits for each result. In LIVE_STREAM mode, the app does not wait and uses the newest result that MediaPipe has finished.
 - **Gesture rules** decide which gesture you are making from those points. A finger counts as straight when its tip is farther from the wrist than its middle joint. A pinch is the gap between two fingertips divided by the size of your hand, so it works the same near or far from the camera.
 - **Mouse controller** smooths the cursor and sends each action to the system mouse. With `--serial`, it sends the action to the device instead.
+- **Light actions** look for four held poses that the mouse gestures do not use. They accept only light on, light off, brightness up, and brightness down. Pausing the app also pauses them.
 
 ## Tech stack
 
@@ -140,9 +156,15 @@ The [`firmware/wokwi/`](firmware/wokwi/) folder runs the same C files on a simul
 - [x] **Phase 7, Device protocol**: C device code with a CRC, a silence timeout, and tests that catch memory bugs.
 - [x] **Phase 8, Fuzz testing**: a C++ parser checks the C parser.
 - [x] **Phase 9, Wokwi demo**: the device code runs on a simulated ESP32.
-- [ ] **Phase 10, Accuracy**: record labeled sessions with a real hand, tune the pinch limits, and measure how often each gesture is right.
-- [ ] **Phase 11, Trained model**: compare a small trained model with the gesture rules on the same recordings.
-- [ ] **Phase 12, Real board**: run the device code on a real ESP32 that works as a USB mouse.
+- [x] **Phase 10, Latency budget**: p50, p95, and p99 for every stage, missed camera frames, and CPU use.
+- [x] **Phase 11, Newest frame first**: an optional capture thread that keeps one frame and counts the frames it replaces.
+- [x] **Phase 12, Replay benchmark**: record labeled clips, play them back at real speed, and compare VIDEO and LIVE_STREAM modes, CPU and GPU, and frame sizes.
+- [x] **Phase 13, Light actions**: held poses, a hold time, a cooldown, and a dry-run backend.
+- [ ] **Phase 14, Replay results**: record clips with a real hand and fill in the comparison tables.
+- [ ] **Phase 15, Matter light**: send the light actions to a software Matter light on this computer.
+- [ ] **Phase 16, Accuracy**: record labeled sessions with a real hand, tune the pinch limits, and measure how often each gesture is right.
+- [ ] **Phase 17, Trained model**: compare a small trained model with the gesture rules on the same recordings.
+- [ ] **Phase 18, Real board**: run the device code on a real ESP32 that works as a USB mouse.
 
 Checked phases are done. Unchecked phases are not started.
 
@@ -158,10 +180,12 @@ Measured on one laptop (ThinkPad X1 Yoga, Intel i7-1260P, Windows 11, plugged in
 
 | Other measures | Result |
 |---|---|
-| Automated tests | **177 passed**, no camera or mouse needed |
-| Line coverage | **92%** overall, and **99 to 100%** for the gesture logic |
+| Automated tests | **252 passed**, no camera or mouse needed |
+| Line coverage | **93%** overall, and **99 to 100%** for the gesture logic |
 | C protocol tests | **1,000,068 checks** passed, with tools that catch memory bugs and undefined behavior |
-| C and C++ parsers compared | **202,004** test streams and **533,065** fuzzed inputs, **0** differences |
+| C and C++ parsers compared | **202,004** test streams and **648,073** fuzzed inputs in two runs, **0** differences |
+| MediaPipe GPU delegate on Windows | Not available. The Windows package reports "GPU processing is disabled in build flags", so the app uses the CPU |
+| Official hand model files | Only one is published (float16, 7.8 MB) |
 | Failed camera reads in the benchmark runs | **0** of 6000 frames |
 | ESP32 firmware for Wokwi | Builds with **0** warnings and uses **6.8%** of RAM and **23.1%** of flash |
 | Gesture app connected to the Wokwi board | Every gesture shows on the board (checked by hand) |
@@ -175,6 +199,9 @@ These results come from one laptop and do not claim to hold on every computer. E
 | Experiment | Purpose |
 |---|---|
 | Benchmark with a hand in view | Measure the time per frame while the model tracks a moving hand |
+| Newest frame first, on and off | Check whether frames wait in a queue, and whether the capture thread lowers p95 |
+| VIDEO and LIVE_STREAM on the replay clips | Compare p50, p95, p99, skipped frames, and accuracy for the two modes |
+| Frame size sweep on the replay clips | See how frame size changes the time per frame and the accuracy |
 | Gesture accuracy on labeled recordings | Measure how often each gesture is recognized correctly |
 | Different light and distance | See how tracking changes with the room and your distance from the camera |
 | Other laptops | Check whether the results hold on other hardware |
@@ -231,6 +258,8 @@ python -m gesture_mouse
 | `--max-frames 300` | Stop after 300 frames |
 | `--serial PORT` | Send actions to a serial device instead of the mouse (see [`firmware/wokwi/README.md`](firmware/wokwi/README.md)) |
 
+Light actions need no extra option. Set `devices.enabled = true` in a settings file and pass the file with `--config`.
+
 ## Testing
 
 One command runs every automated check in the same order as CI and prints a summary:
@@ -254,9 +283,20 @@ To measure speed and accuracy on your own machine:
 
 ```powershell
 python scripts/benchmark.py --note "hand moving, desk lamp on"
+python scripts/benchmark.py --resolution 1280x720 --note "same, larger frames"
 python scripts/record_landmarks.py --note "daylight, 50 cm, right hand"
 python scripts/evaluate_gestures.py --input "output/recordings/*.jsonl"
 ```
+
+To build the replay set and compare settings on it:
+
+```powershell
+python scripts/record_clips.py left_click --count 5
+python scripts/record_clips.py none --count 5
+python scripts/replay_benchmark.py --mode video live_stream --resolution 640x480 320x240
+```
+
+`record_clips.py` takes one label: `none`, `point`, `left_click`, `right_click`, `drag`, or `scroll`. Each clip is 4 seconds long. A clip counts as correct when the app gives the labeled gesture and nothing stronger, and a click clip must give exactly one click. `replay_benchmark.py` runs the whole set twice by default and reports how much p95 changed between the runs.
 
 ## Configuration
 
@@ -269,14 +309,18 @@ Settings live in [`config/default.toml`](config/default.toml). Copy the file, ch
 | `gesture.drag_hold_ms` | How long a pinch must last to become a drag |
 | `cursor.smoothing_alpha` | A smaller value gives a steadier but slower cursor |
 | `cursor.margin` | The part of the camera frame that is left out, so you can reach the screen edges |
+| `camera.latest_frame_only` | Read the camera in a thread and always use the newest frame |
+| `tracker.running_mode` | `video` or `live_stream` |
+| `tracker.delegate` | `cpu` or `gpu`. The Windows MediaPipe package supports only `cpu` |
+| `devices.enabled`, `devices.hold_ms`, `devices.cooldown_ms` | Turn on light actions, and set the hold time and the shortest gap between two actions |
 
 ## Repository layout
 
 ```text
 src/gesture_mouse/   Camera, hand tracker, gesture rules, mouse control, preview, app
 tests/               Automated tests with fake hardware
-scripts/             Model download, camera list, benchmark, recording, evaluation, checks
-firmware/            C protocol code, C++ reference parser and fuzzer, tests, Wokwi ESP32 demo
+scripts/             Model download, camera list, benchmarks, clip and landmark recording, evaluation, checks
+firmware/            C protocol code, C++ reference parser, fuzzer and seed inputs, tests, Wokwi ESP32 demo
 config/              Default settings
 research/            Notes on other projects, dependency licenses, exact versions, test log, handover report
 .github/             CI and release workflows
@@ -284,10 +328,11 @@ research/            Notes on other projects, dependency licenses, exact version
 
 ## Privacy and security
 
-- Camera frames are processed in memory. They are never saved, sent, or uploaded.
+- Camera frames are processed in memory. The app never saves, sends, or uploads them.
+- Only `record_clips.py` saves video, and only while you run it. The clips show you and your room, so they stay in `output/clips`, which git ignores. Do not share them.
 - The only network use is the one-time model download and installing packages.
 - Recordings for evaluation hold only the coordinates of the hand points, never images. They stay in the `output/` folder, which git ignores.
-- Gestures can only move, click, drag, and scroll. They cannot type, run commands, open files, or start programs.
+- Gestures can only move, click, drag, and scroll, plus the four light actions when you turn them on. They cannot type, run commands, open files, or start programs. Light actions can never reach locks, doors, alarms, heaters, or any other device.
 - The app uses no accounts, keys, or cloud services. The optional Wokwi demo needs a free Wokwi account, and the app sends it only mouse action messages over localhost.
 
 ## Limits
@@ -296,6 +341,8 @@ research/            Notes on other projects, dependency licenses, exact version
 - The keys work only while the preview window is in focus. The screen corner and Ctrl+C work at any time.
 - Gestures need one hand and fine finger control, so they do not suit everyone. Keep the keyboard and trackpad as a fallback.
 - Tracking quality can change with light, distance, and skin tone. No general accuracy is claimed.
+- Light actions only print what they would do. No Matter light or real lamp has been connected yet.
+- Replay results need clips of a real hand. The replay tools were checked only on blank test clips, which say nothing about speed or accuracy.
 
 ## Engineering goals
 

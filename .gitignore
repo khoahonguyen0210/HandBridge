@@ -27,6 +27,9 @@ output/
 *.jsonl
 *.mp4
 *.avi
+*.mkv
+*.mov
+*.webm
 
 # Python build and cache
 __pycache__/
@@ -43,7 +46,13 @@ pip-wheel-metadata/
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Compiled C output
+# Compiled C output and fuzzer findings
+crash-*
+leak-*
+oom-*
+timeout-*
+slow-unit-*
+*.profraw
 *.exe
 *.obj
 *.o
@@ -77,6 +86,7 @@ htmlcov/
 
 # Editors and AI tools
 .vscode/
+.vs/
 .idea/
 *.swp
 *.swo

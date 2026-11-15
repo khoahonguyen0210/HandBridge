@@ -59,6 +59,12 @@ This file records the choices made while building the project, why they were mad
 | 2026-10-10 | PlatformIO builds `firmware/src` through a pre-build script (`env.BuildSources`) | The two simpler options failed (see the test log), and the shared C files stay in one place | Copy the C files into the sketch folder | Copy the files |
 | 2026-10-10 | On Windows, `firmware/build.py` tries MSVC before gcc or clang | The GitHub Windows runner has MinGW gcc on its PATH, which has no sanitizer libraries, so the CI build failed with `cannot find -lasan`. MSVC has AddressSanitizer, so Windows keeps its memory checks | Skip the sanitizers on Windows | Restore the old search order |
 | 2026-10-10 | Remove `MANIFEST.in` and `THIRD_PARTY_NOTICES.txt`, and move the lock file to `research/repo-audit/` | Owner request, for a tidier repository root. The release workflow tests the built package against the repository's own tests, so the source package does not need them. Nothing is copied, so the notice file only said "None" | Keep the files | Restore them from Git history |
+| 2026-10-17 | Latency is reported as `frame_age`, from the time a frame arrived to the end of its mouse action | It is the delay the user feels from the software, and it shows frames that wait in a queue | Use the sum of the stage times | Report `total` only |
+| 2026-10-22 | The newest-frame thread is off by default | No measurement with a hand shows that frames wait yet (BENCH-4) | On by default | Change the default |
+| 2026-10-28 | Replay clips and their label file stay in `output/clips`, which git ignores | The clips show the person and the room | Commit the label file only | Commit a label file with no clips |
+| 2026-11-02 | In LIVE_STREAM mode, `frame_age` starts at the frame that the landmarks came from | The newest result can belong to an older frame | Start at the newest frame | Measure from the newest frame |
+| 2026-11-06 | A GPU delegate failure is a settings error (exit code 2), not a crash | The Windows MediaPipe package has no GPU support, and the user needs a clear fix | Fall back to the CPU without telling the user | Remove the delegate setting |
+| 2026-11-13 | Light actions use four poses that the mouse rules do not use: open hand, fist, three fingers, and little finger | A light action must never start from a mouse gesture | Two-hand gestures | Map the actions to other poses in the settings file |
 
 ## Change requests
 
@@ -71,6 +77,9 @@ This file records the choices made while building the project, why they were mad
 | 2026-10-10 | Add C++ to the project: an independent C++17 reference parser, a seeded comparison test, and a libFuzzer target under `firmware/fuzz/` | Owner request. Profiling showed no slow stage for C++ to speed up, so C++ was given a testing job: it checks the C parser against the protocol rules | `firmware/fuzz/`, `firmware/build.py`, CI, README |
 | 2026-10-09 | Add `build` as a development dependency | Needed to build the release packages. License MIT (`build` 1.6.1, `pyproject_hooks` 1.3.3) | `pyproject.toml` |
 | 2026-10-10 | Add a Wokwi ESP32 demo and the `--serial` option | Owner request. The owner uses a free Wokwi account and license, which the original "no accounts" rule did not foresee. Nothing is bought, and the app itself stays local | `firmware/wokwi/`, `serial_backend.py`, `__main__.py`, CI, README |
+| 2026-10-15 | Latency budget, newest frame first, replay benchmark, LIVE_STREAM mode, and delegate and frame size sweeps | Owner request: measure the frame pipeline the way an inference service is measured | `metrics.py`, `latest_frame.py`, `replay.py`, `hand_tracker.py`, scripts, README |
+| 2026-11-09 | Seed inputs for the fuzzer and a CI fuzz job | Owner request: start the fuzzer from good messages and run it in CI | `firmware/fuzz/`, `firmware/build.py`, CI |
+| 2026-11-13 | Light actions from held poses, with a dry-run backend only | Owner request: a smart-home use for gestures. The Matter backend waits for G2-1 | `devices.py`, `config.py`, `app.py`, README |
 
 ## Code taken from other projects
 

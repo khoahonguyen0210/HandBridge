@@ -98,6 +98,12 @@ This measures the delay of the software pipeline on the machine in `output/bench
 | BENCH-2 | Run `python scripts/benchmark.py --frames 2000 --warmup 100 --note "hand moving through gestures"` | Waiting for the owner |
 | EVAL-1 | Record several labeled sessions, then run `python scripts/evaluate_gestures.py --input "output/recordings/*.jsonl"`. Keep the sessions used for tuning apart from the sessions used for reporting | Waiting for the owner |
 | R-VM | Run Virtual-Mouse with safety steps in place and note how the webcam behaves | Waiting for the owner. Its emergency stop is off, so it was not run automatically |
+| BENCH-3 | Run `python scripts/benchmark.py --frames 2000 --warmup 100 --note "hand moving through gestures"` and save the p50, p95, and p99 table | Waiting for the owner |
+| BENCH-4 | Repeat BENCH-3 with `camera.latest_frame_only = true` under the same light and power plan. Compare `frame_age` p95 and the replaced and missed frames | Waiting for the owner |
+| REC-2 | Record the replay set: `python scripts/record_clips.py <label> --count 5` for each of the six labels. Write down the light, the distance, and the hand used | Waiting for the owner |
+| REPLAY-1 | `python scripts/replay_benchmark.py --mode video live_stream --note "..."` on the REC-2 clips | Waiting for REC-2 |
+| REPLAY-2 | `python scripts/replay_benchmark.py --resolution 1280x720 640x480 320x240 --note "..."` on the REC-2 clips. Record the clips at 1280x720 first, because the replay can only make frames smaller | Waiting for REC-2 |
+| G2-1 | Run a software Matter light and a controller on this laptop. This needs third-party software to be downloaded and local network traffic, so it waits for the owner's approval | Waiting for the owner |
 
 ## Blockers
 
@@ -196,3 +202,92 @@ Limits: the ESP32 runs only in the simulator. No real board or physical serial p
 ## Training a classifier (not started)
 
 This optional step should start only if recorded numbers show a weakness in the gesture rules. No real-hand evaluation exists yet (EVAL-1 is waiting), so the condition is not met. Anything that builds on a trained classifier waits for the same reason.
+
+## Extension status check (2026-10-15)
+
+This table lists each optional extension and what the repository holds for it.
+
+| Extension | Status | Evidence |
+|---|---|---|
+| Packaging and release | Done | `.github/workflows/release.yml`, the Packaging rows above |
+| Profiling | Done for the camera and the frame pipeline. The latency budget was added later (below) | The Speed investigation above |
+| Serial protocol and C parser | Done, laptop and simulator only | `firmware/src/`, `firmware/test/`, the Device protocol rows above |
+| Fuzzing the C parser | Done with MSVC libFuzzer. Seed inputs and a CI job were added later (below) | `firmware/fuzz/`, the C++ comparison rows above |
+| Frame handling | The loop read frames one by one and never dropped a stale frame on purpose | `src/gesture_mouse/app.py` before 2026-10-17 |
+| Trained classifier | Not started. The gate is not met, because no real-hand evaluation exists (EVAL-1) | "Training a classifier" above |
+| Training environment | Not started. It depends on the trained classifier | None |
+| Matter light actions | Not started | None |
+
+## Latency budget (2026-10-17)
+
+| Command or procedure | Result |
+|---|---|
+| Added `p99`, `frame_age` (from frame arrival to the end of the mouse action), missed camera frames (from gaps between frame times), and CPU use to `metrics.py` and `scripts/benchmark.py` | The benchmark JSON now holds p50, p95, p99, and max for every stage, plus `missed_frames`, `missed_frame_pct`, and CPU use |
+| Missed frames are counted from the gap between two frame times. A gap of 3 frame intervals at 30 frames per second counts 2 missed frames | Unit tests with known gaps pass |
+| `python -m pytest -q`, `ruff check .`, `ruff format --check .`, and `mypy src` | 181 passed, 2 deselected. All pass |
+
+The latency table with a hand in view is BENCH-3. It needs the owner.
+
+## Newest frame first (2026-10-22)
+
+| Command or procedure | Result |
+|---|---|
+| Added `LatestFrameCamera`. A thread reads the camera into a slot that holds one frame. A new frame replaces an unread one, and the replaced frames are counted | Turned on with `camera.latest_frame_only = true`. Off by default |
+| Tests with a fake camera that sends frames only when the test asks: a slow reader always gets the newest frame, the slot never holds more than one frame, camera errors reach the reader, and a missing frame times out | 8 passed |
+| `python -m pytest -q` | 189 passed, 2 deselected |
+
+Idea, written before any measurement: if BENCH-3 shows `frame_age` p95 well above the inference time, frames are waiting in the driver's buffer, and the capture thread should lower `frame_age` p95 by at least one frame interval (33 ms at 30 frames per second). BENCH-4 checks this.
+
+## Replay benchmark (2026-10-28)
+
+| Command or procedure | Result |
+|---|---|
+| Added `ReplayCamera`. It plays a clip at the clip's own frame rate. When the app is slow, it skips frames like a live camera and counts them | Tests with a fake clock: a fast reader waits for each frame, and a slow reader skips the frames that are already late |
+| Added `scripts/record_clips.py`, `scripts/replay_benchmark.py`, and a label file (`labels.csv`) next to the clips | The label file and clips stay in `output/clips`, which git ignores, because the clips show the person and the room |
+| A clip counts as correct when the app gives the labeled gesture and nothing stronger. A click clip needs exactly one click | Unit tests for every label pass |
+| The tracker runs 3 blank frames before each clip, so loading the model does not count as pipeline time | The first run without this skipped 77% of the frames of a blank clip |
+| Tool check only: `replay_benchmark.py` on two blank 640x480 clips made for the test | It runs and saves JSON. Blank clips have no hand, so these numbers are not results |
+| `python -m pytest -q` | 214 passed, 2 deselected |
+
+## LIVE_STREAM mode (2026-11-02)
+
+| Command or procedure | Result |
+|---|---|
+| Added `LiveStreamHandTracker`. It sends each frame with `detect_async` and returns the newest finished result. It records when each frame went in and when its result came back | Chosen with `tracker.running_mode = "live_stream"`. VIDEO stays the default |
+| In LIVE_STREAM mode, `frame_age` is measured from the frame that the landmarks came from, not from the newest frame | Otherwise LIVE_STREAM would look faster than it is |
+| Frames that MediaPipe never answers are counted as dropped. The list of waiting frames is limited to 64 | Unit tests with a fake landmarker pass |
+| `python -m pytest -q -m hardware tests/test_hand_tracker.py` (real model, blank frames, no camera) | 2 passed. LIVE_STREAM returned results |
+| Tool check only: both modes on the blank test clips | It runs. In LIVE_STREAM mode, MediaPipe dropped about 40% of the frames. Blank clips are not results |
+| `python -m pytest -q` | 221 passed, 3 deselected |
+
+## Delegate and resolution sweeps (2026-11-06)
+
+| Command or procedure | Result |
+|---|---|
+| CPU and GPU delegate, 20 blank 640x480 frames each, VIDEO mode, mediapipe 1.1.0 on Windows 11 | CPU: works, 13.4 ms per frame. GPU: `NotImplementedError`, "ImageCloneCalculator: GPU processing is disabled in build flags" |
+| HEAD requests for the official hand model files (float16, float32, int8) | Only float16 exists (HTTP 200). float32 and int8 return 404 |
+| Added `tracker.delegate`. A GPU failure now gives a clear settings error and exit code 2 | A hardware test checks that GPU either works or gives this error. 1 passed |
+| `replay_benchmark.py` takes `--mode`, `--delegate`, `--model`, and `--resolution`, runs every combination, and saves the model file size. A setting that fails is saved with its error, and the other settings still run | Unit tests for the combinations and the spread pass |
+| `benchmark.py --resolution 1280x720` asks the camera for another frame size | A wrong size gives a readable error and exit code 2 |
+| Export formats for a trained gesture model | Not checked. The trained classifier has not started |
+| `python -m pytest -q` | 227 passed, 4 deselected |
+
+## Fuzz seeds and CI fuzz job (2026-11-09)
+
+| Command or procedure | Result |
+|---|---|
+| `firmware/fuzz/seed_corpus.py` writes 14 seed inputs to `firmware/fuzz/corpus/`: one good message of each type, a sequence wrap, three messages back to back, and a message after random bytes | A test checks that the saved files match the protocol code |
+| `python firmware/build.py --fuzz 60` (MSVC libFuzzer with AddressSanitizer) | 115,008 inputs in 61 s, about 1,885 per second, 207 new inputs kept, no crash and no difference. Exit code 0 |
+| `firmware/build.py --compiler clang` and a CI job that fuzzes for 60 s on Linux | Not run. It runs only after a push |
+| `python firmware/build.py --test` | 1,000,068 checks, 0 failed. 202,004 streams, 0 differences |
+
+## Light actions (2026-11-13)
+
+| Command or procedure | Result |
+|---|---|
+| Added typed light actions (light on, light off, brightness up, brightness down), held poses, a hold time, a cooldown, and a dry-run backend | Off by default. `devices.enabled = true` turns them on |
+| Tests: one held pose gives exactly one action, a short hold gives none, the cooldown blocks a quick repeat, pausing blocks actions, unknown actions are rejected, and a backend error is logged once and never retried | 23 passed |
+| A source check that `devices.py` imports no network or process library | Pass |
+| The Matter part (a software light and a controller) | Not started. See G2-1 |
+| `python -m pytest -q`, `ruff check .`, `ruff format --check .`, and `mypy src` | 252 passed, 4 deselected. All pass |
+| `python -m pytest --cov=gesture_mouse` | 93% overall. geometry 100%, gesture_recognizer 99%, devices 98%, replay 99%, latest_frame 95% |
