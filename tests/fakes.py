@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -129,3 +131,59 @@ class World:
     def shutdown_events(self) -> list[Any]:
         names = ("mouse_up", "tracker.close", "camera.release", "display.close")
         return [e for e in self.events if (e[0] if isinstance(e, tuple) else e) in names]
+
+
+class FakeSession:
+    def __init__(
+        self,
+        gestures: tuple[str, ...],
+        channels: int = 4,
+        layers: int = 2,
+        hidden: int = 3,
+        kernel: int = 21,
+        stride: int = 10,
+        script: Callable[[int], np.ndarray] | None = None,
+        meta: dict[str, str] | None = None,
+    ) -> None:
+        self.gestures = gestures
+        self.channels, self.layers, self.hidden = channels, layers, hidden
+        self.kernel, self.stride = kernel, stride
+        self.script = script
+        self.meta = meta
+        self.lengths: list[int] = []
+
+    def get_inputs(self) -> list[Any]:
+        state = [self.layers, 1, self.hidden]
+        return [
+            SimpleNamespace(name="emg", shape=[1, self.channels, "time"]),
+            SimpleNamespace(name="h0", shape=state),
+            SimpleNamespace(name="c0", shape=state),
+        ]
+
+    def get_modelmeta(self) -> Any:
+        meta = self.meta
+        if meta is None:
+            meta = {
+                "gestures": ",".join(self.gestures),
+                "kernel": str(self.kernel),
+                "stride": str(self.stride),
+                "sample_rate": "2000",
+            }
+        return SimpleNamespace(custom_metadata_map=meta)
+
+    def run(self, output_names: list[str], feed: dict[str, np.ndarray]) -> list[Any]:
+        emg, h0, c0 = feed["emg"], feed["h0"], feed["c0"]
+        k, s = self.kernel, self.stride
+        steps = (emg.shape[2] - k) // s + 1
+        done = int(h0[0, 0, 0])
+        rows = []
+        for i in range(steps):
+            window = emg[0, :, i * s : i * s + k].astype(np.float64)
+            assert window.shape == (self.channels, k)
+            if self.script is not None:
+                rows.append(self.script(done + i))
+            else:
+                rows.append(np.full(len(self.gestures), window.sum() + done + i))
+        self.lengths.append(emg.shape[2])
+        logits = np.asarray(rows, dtype=np.float32).reshape(1, steps, len(self.gestures))
+        return [logits, h0 + steps, c0 + 1]

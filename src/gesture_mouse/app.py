@@ -20,6 +20,7 @@ from gesture_mouse.errors import (
     CameraLostError,
     CameraOpenError,
     ConfigError,
+    EndOfInput,
     InputControlError,
     ModelNotFoundError,
 )
@@ -48,6 +49,7 @@ EXIT_INTERRUPT = 130
 
 HELP_TEXT = "p: pause   q or Esc: quit   cursor in a screen corner: emergency stop"
 METRIC_SAMPLES = 1000
+EMG_PACKAGES = ("onnxruntime", "h5py")
 
 
 class Display(Protocol):
@@ -260,10 +262,15 @@ def run_app(
     except KeyboardInterrupt:
         log.info("Stopped with Ctrl+C")
         return EXIT_INTERRUPT
+    except EndOfInput:
+        log.info("The recording has ended")
+        return EXIT_OK
     except ImportError as exc:
+        extra = '".[emg]"' if exc.name in EMG_PACKAGES else "."
         log.error(
-            "Missing package %s. Install the project with: python -m pip install -e .",
+            "Missing package %s. Install the project with: python -m pip install -e %s",
             exc.name or exc,
+            extra,
         )
         return EXIT_UNEXPECTED
     except Exception:

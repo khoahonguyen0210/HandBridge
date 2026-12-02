@@ -163,7 +163,8 @@ def test_start_paused_sends_nothing() -> None:
 def test_importing_the_app_loads_no_hardware_library() -> None:
     code = (
         "import sys, gesture_mouse.app, gesture_mouse.__main__;"
-        "print([m for m in ('cv2','mediapipe','pyautogui','serial') if m in sys.modules])"
+        "names = ('cv2','mediapipe','pyautogui','serial','onnxruntime','h5py');"
+        "print([m for m in names if m in sys.modules])"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]"

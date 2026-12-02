@@ -22,6 +22,15 @@ research/reference_repos/
 models/
 *.task
 *.tflite
+*.onnx
+*.pte
+*.ckpt
+*.pt
+*.pth
+*.hdf5
+*.h5
+emg_data/
+emg_models/
 output/
 *.log
 *.jsonl

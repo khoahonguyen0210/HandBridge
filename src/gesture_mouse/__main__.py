@@ -10,7 +10,9 @@ from pathlib import Path
 from gesture_mouse import __version__
 from gesture_mouse.app import EXIT_CONFIG, run_app
 from gesture_mouse.config import AppConfig, Overrides, load_config
+from gesture_mouse.emg_source import open_emg_source
 from gesture_mouse.errors import ConfigError
+from gesture_mouse.inputs import Source
 from gesture_mouse.logging_setup import configure_logging
 from gesture_mouse.mouse_controller import MouseBackend, PyAutoGuiBackend
 from gesture_mouse.serial_backend import open_serial_backend
@@ -41,6 +43,15 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PORT",
         help="send actions to a serial device instead of the real mouse, "
         "for example rfc2217://localhost:4000 (Wokwi) or COM5",
+    )
+    parser.add_argument(
+        "--input",
+        choices=["camera", "emg-replay"],
+        default="camera",
+        help="camera (default) or emg-replay, which replays a recorded EMG file",
+    )
+    parser.add_argument(
+        "--recording", type=Path, help="HDF5 file with recorded wrist EMG (for --input emg-replay)"
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -74,10 +85,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.serial and args.dry_run:
         print("--serial and --dry-run cannot be used together", file=sys.stderr)
         return EXIT_CONFIG
+    if args.input == "emg-replay" and args.recording is None:
+        print("--input emg-replay needs --recording FILE", file=sys.stderr)
+        return EXIT_CONFIG
     backend: Callable[[], MouseBackend] = PyAutoGuiBackend
     if args.serial:
         backend = partial(open_serial_backend, args.serial)
-    return run_app(cfg, dry_run=args.dry_run, backend_factory=backend, max_frames=args.max_frames)
+    source: Callable[[AppConfig], Source] | None = None
+    dry_run = args.dry_run
+    if args.input == "emg-replay":
+        source = partial(open_emg_source, args.recording)
+        dry_run = not args.serial
+    return run_app(
+        cfg,
+        dry_run=dry_run,
+        backend_factory=backend,
+        max_frames=args.max_frames,
+        source_factory=source,
+    )
 
 
 if __name__ == "__main__":

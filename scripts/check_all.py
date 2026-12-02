@@ -32,7 +32,7 @@ def main() -> int:
         ("ruff format", [py, "-m", "ruff", "format", "--check", "."]),
         ("mypy", [py, "-m", "mypy", "src"]),
         ("C and C++ tests", [py, "firmware/build.py", "--test", "--sanitize"]),
-        ("Python tests", [py, "-m", "pytest", "-q", "-m", "not hardware"]),
+        ("Python tests", [py, "-m", "pytest", "-q", "-m", "not hardware and not data"]),
     ]
     if args.hardware or args.all:
         steps.append(("camera tests", [py, "-m", "pytest", "-q", "-m", "hardware"]))

@@ -62,3 +62,19 @@ light_on_pose = "open_palm"     # poses: "open_palm", "fist", "three_fingers", "
 light_off_pose = "fist"
 brightness_up_pose = "three_fingers"
 brightness_down_pose = "pinky"
+
+[emg]
+model_path = "models/emg/discrete_gestures.onnx"  # made by tools/emg/export_onnx.py; not in the repository
+emg_field = "emg"               # field of the recording's "data" table that holds the EMG samples
+threshold = 0.35                # a gesture counts when its probability rises above this
+debounce_ms = 50                # shortest time between two events of the same gesture
+pointer_step = 0.05             # part of the screen width that one thumb_in or thumb_out moves the cursor
+left_press = "index_press"      # model gesture names for each action; "" turns an action off
+left_release = "index_release"
+right_press = "middle_press"
+right_release = "middle_release"
+scroll_up = "thumb_up"
+scroll_down = "thumb_down"
+pointer_left = "thumb_in"
+pointer_right = "thumb_out"
+pause = "thumb_click"

@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 serial = ["pyserial>=3.5"]
+emg = ["onnxruntime>=1.32.0", "h5py>=3.16.0"]
 dev = [
   "pytest>=9.1.1",
   "pytest-cov>=7.1.0",
@@ -36,8 +37,11 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra -m 'not hardware'"
-markers = ["hardware: needs a real webcam or real mouse; never run in CI"]
+addopts = "-ra -m 'not hardware and not data'"
+markers = [
+  "hardware: needs a real webcam or real mouse; never run in CI",
+  "data: needs Meta's EMG recordings and the exported model; never run in CI",
+]
 
 [tool.ruff]
 line-length = 100
@@ -54,5 +58,5 @@ warn_unused_ignores = true
 disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
-module = ["cv2.*", "mediapipe.*", "pyautogui.*", "serial.*"]
+module = ["cv2.*", "mediapipe.*", "pyautogui.*", "serial.*", "onnxruntime.*", "h5py.*"]
 ignore_missing_imports = true

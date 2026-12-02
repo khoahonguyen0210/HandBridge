@@ -14,6 +14,17 @@ DELEGATES = ("cpu", "gpu")
 DEVICE_BACKENDS = ("dry_run",)
 DEVICE_POSES = ("open_palm", "fist", "three_fingers", "pinky")
 POSE_KEYS = ("light_on_pose", "light_off_pose", "brightness_up_pose", "brightness_down_pose")
+EMG_ACTIONS = (
+    "left_press",
+    "left_release",
+    "right_press",
+    "right_release",
+    "scroll_up",
+    "scroll_down",
+    "pointer_left",
+    "pointer_right",
+    "pause",
+)
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 SPECIAL_KEYS = ("Esc",)
 
@@ -96,6 +107,24 @@ class DeviceConfig:
 
 
 @dataclass(frozen=True)
+class EmgConfig:
+    model_path: str = "models/emg/discrete_gestures.onnx"
+    emg_field: str = "emg"
+    threshold: float = 0.35
+    debounce_ms: int = 50
+    pointer_step: float = 0.05
+    left_press: str = "index_press"
+    left_release: str = "index_release"
+    right_press: str = "middle_press"
+    right_release: str = "middle_release"
+    scroll_up: str = "thumb_up"
+    scroll_down: str = "thumb_down"
+    pointer_left: str = "thumb_in"
+    pointer_right: str = "thumb_out"
+    pause: str = "thumb_click"
+
+
+@dataclass(frozen=True)
 class AppConfig:
     camera: CameraConfig = field(default_factory=CameraConfig)
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
@@ -105,6 +134,7 @@ class AppConfig:
     control: ControlConfig = field(default_factory=ControlConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
     devices: DeviceConfig = field(default_factory=DeviceConfig)
+    emg: EmgConfig = field(default_factory=EmgConfig)
 
 
 Overrides = dict[str, dict[str, Any]]
@@ -212,6 +242,21 @@ def validate(cfg: AppConfig) -> None:
             p.append(f"devices.{key} must be empty or one of {', '.join(DEVICE_POSES)}")
     if len(poses) != len(set(poses)):
         p.append("each device action needs a different pose")
+
+    e = cfg.emg
+    if not e.model_path:
+        p.append("emg.model_path must not be empty")
+    if not e.emg_field:
+        p.append("emg.emg_field must not be empty")
+    if not 0.0 < e.threshold < 1.0:
+        p.append("emg.threshold must be between 0 and 1")
+    if e.debounce_ms < 0:
+        p.append("emg.debounce_ms must be 0 or greater")
+    if not 0.0 < e.pointer_step <= 1.0:
+        p.append("emg.pointer_step must be greater than 0 and at most 1")
+    names = [getattr(e, key) for key in EMG_ACTIONS if getattr(e, key)]
+    if len(names) != len(set(names)):
+        p.append("each EMG action needs a different gesture name")
 
     if cfg.logging.level.upper() not in LOG_LEVELS:
         p.append(f"logging.level must be one of {', '.join(LOG_LEVELS)}")
