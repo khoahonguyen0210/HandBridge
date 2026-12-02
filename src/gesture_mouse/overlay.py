@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from gesture_mouse.gesture_recognizer import HandObservation, RecognizerOutput
+from gesture_mouse.gesture_recognizer import RecognizerOutput
+from gesture_mouse.inputs import HandObservation
 
 HAND_CONNECTIONS = (
     (0, 1), (1, 2), (2, 3), (3, 4),
@@ -50,6 +51,18 @@ def draw_text(
     cv2.putText(frame, text, org, font, scale, color, thick, cv2.LINE_AA)
 
 
+def draw_bars(frame: np.ndarray, bars: tuple[tuple[str, float], ...], org: tuple[int, int]) -> None:
+    import cv2
+
+    x, y = org
+    for i, (name, value) in enumerate(bars):
+        top = y + 22 * i
+        length = int(80 * min(max(value, 0.0), 1.0))
+        cv2.rectangle(frame, (x + 130, top - 12), (x + 210, top + 2), WHITE, 1)
+        cv2.rectangle(frame, (x + 130, top - 12), (x + 130 + length, top + 2), GREEN, -1)
+        draw_text(frame, name, (x, top), scale=0.45)
+
+
 def draw_overlay(
     frame: np.ndarray,
     obs: HandObservation | None,
@@ -59,10 +72,15 @@ def draw_overlay(
     dry_run: bool,
     show_debug: bool,
     help_text: str,
+    bars: tuple[tuple[str, float], ...] = (),
+    notes: tuple[str, ...] = (),
 ) -> None:
     h, w = frame.shape[:2]
     if obs is not None:
         draw_landmarks(frame, obs.landmarks)
+    draw_bars(frame, bars, (w - 230, 60))
+    for i, note in enumerate(notes):
+        draw_text(frame, note, (10, 140 + 22 * i), scale=0.5)
     draw_text(frame, out.label, (10, 40), WHITE, scale=1.1)
     status, color = ("ENABLED", GREEN) if enabled else ("PAUSED", ORANGE)
     draw_text(frame, status, (10, 75), color)

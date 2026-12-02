@@ -187,6 +187,7 @@ def test_serial_and_dry_run_cannot_be_combined(capsys: pytest.CaptureFixture[str
 
 def test_frame_age_uses_the_frame_the_landmarks_came_from() -> None:
     from gesture_mouse.app import GestureMouseApp
+    from gesture_mouse.camera_source import CameraSource
     from gesture_mouse.mouse_controller import DryRunBackend, MouseController
 
     world = World([None] * 3)
@@ -194,8 +195,7 @@ def test_frame_age_uses_the_frame_the_landmarks_came_from() -> None:
     tracker.result_timestamp_ms = 10
     app = GestureMouseApp(
         AppConfig(),
-        world.camera(AppConfig().camera),
-        tracker,
+        CameraSource(world.camera(AppConfig().camera), tracker, AppConfig().gesture, lambda f: f),
         MouseController(DryRunBackend(), AppConfig().cursor),
         world.display("t"),
         draw=lambda *a: None,

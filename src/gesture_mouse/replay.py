@@ -11,10 +11,12 @@ from typing import Any
 
 import numpy as np
 
-from gesture_mouse.app import GestureMouseApp, TrackerLike
+from gesture_mouse.app import GestureMouseApp, mirror_frame
+from gesture_mouse.camera_source import CameraSource, TrackerLike
 from gesture_mouse.config import AppConfig
-from gesture_mouse.errors import CameraOpenError, ConfigError, GestureMouseError
-from gesture_mouse.gesture_recognizer import Action, ActionType, HandObservation
+from gesture_mouse.errors import CameraOpenError, ConfigError, EndOfInput
+from gesture_mouse.gesture_recognizer import Action, ActionType
+from gesture_mouse.inputs import HandObservation
 from gesture_mouse.metrics import CpuMeter, Recorder, rounded
 from gesture_mouse.mouse_controller import DryRunBackend, MouseController
 from gesture_mouse.overlay import draw_overlay
@@ -26,7 +28,7 @@ DEFAULT_FPS = 30.0
 CaptureFactory = Callable[[str], Any]
 
 
-class EndOfClip(GestureMouseError):
+class EndOfClip(EndOfInput):
     pass
 
 
@@ -283,7 +285,8 @@ def run_clip(
         for _ in range(warmup_frames):
             tracker.detect(blank, int(time.perf_counter() * 1000))
         camera.open()
-        app = GestureMouseApp(cfg, camera, counting, mouse, NoDisplay(), dry_run=True, draw=draw)
+        source = CameraSource(camera, counting, cfg.gesture, mirror_frame)
+        app = GestureMouseApp(cfg, source, mouse, NoDisplay(), dry_run=True, draw=draw)
         app.metrics = metrics
         while True:
             try:

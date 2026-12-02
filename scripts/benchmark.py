@@ -7,7 +7,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from gesture_mouse.app import GestureMouseApp, OpenCvDisplay, make_camera
+from gesture_mouse.app import GestureMouseApp, OpenCvDisplay, make_camera, mirror_frame
+from gesture_mouse.camera_source import CameraSource
 from gesture_mouse.config import load_config
 from gesture_mouse.errors import GestureMouseError
 from gesture_mouse.hand_tracker import create_tracker
@@ -54,7 +55,8 @@ def main() -> int:
         camera.open()
         tracker.start()
         display = NoDisplay() if args.no_show else OpenCvDisplay("Benchmark (dry run)")
-        app = GestureMouseApp(cfg, camera, tracker, mouse, display, dry_run=True)
+        source = CameraSource(camera, tracker, cfg.gesture, mirror_frame)
+        app = GestureMouseApp(cfg, source, mouse, display, dry_run=True)
         for _ in range(args.warmup):
             app.step()
         app.metrics = Recorder()

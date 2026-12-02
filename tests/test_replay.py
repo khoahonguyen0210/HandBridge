@@ -9,7 +9,8 @@ import pytest
 
 from gesture_mouse.config import AppConfig
 from gesture_mouse.errors import CameraOpenError, ConfigError
-from gesture_mouse.gesture_recognizer import ActionType, HandObservation
+from gesture_mouse.gesture_recognizer import ActionType
+from gesture_mouse.inputs import HandObservation
 from gesture_mouse.replay import (
     Clip,
     EndOfClip,

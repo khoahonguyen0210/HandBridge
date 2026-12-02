@@ -13,7 +13,7 @@ import numpy as np
 
 from gesture_mouse.config import TrackerConfig
 from gesture_mouse.errors import ConfigError, ModelNotFoundError
-from gesture_mouse.gesture_recognizer import HandObservation
+from gesture_mouse.inputs import HandObservation
 from gesture_mouse.metrics import summarize
 
 log = logging.getLogger(__name__)

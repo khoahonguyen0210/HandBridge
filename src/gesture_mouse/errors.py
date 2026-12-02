@@ -26,3 +26,7 @@ class ModelNotFoundError(GestureMouseError):
 
 class InputControlError(GestureMouseError):
     pass
+
+
+class EndOfInput(GestureMouseError):
+    pass

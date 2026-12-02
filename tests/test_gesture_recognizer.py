@@ -6,15 +6,16 @@ import sys
 
 import pytest
 
+from gesture_mouse.camera_source import CameraFrameReader
 from gesture_mouse.config import CursorConfig, GestureConfig
 from gesture_mouse.gesture_recognizer import (
     Action,
     ActionType,
     GestureRecognizer,
     GestureState,
-    HandObservation,
     RecognizerOutput,
 )
+from gesture_mouse.inputs import HandObservation, InputFrame, Intent
 from helpers import both_pinch, make_hand
 
 A = ActionType
@@ -24,6 +25,7 @@ FRAME_MS = 33
 class Driver:
     def __init__(self, **gesture: float) -> None:
         self.r = GestureRecognizer(GestureConfig(**gesture), CursorConfig())
+        self.reader = CameraFrameReader(self.r.g)
         self.t = 0
         self.last: RecognizerOutput | None = None
 
@@ -31,7 +33,8 @@ class Driver:
         actions: list[Action] = []
         for _ in range(n):
             self.t += FRAME_MS
-            self.last = self.r.update(obs, self.t, enabled)
+            frame = self.reader.read(obs, self.t, self.r.state)
+            self.last = self.r.update(frame, enabled)
             actions.extend(self.last.actions)
         return actions
 
@@ -306,3 +309,22 @@ def test_recognizer_imports_no_hardware_library() -> None:
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]"
+
+
+def frames(
+    intent: Intent, n: int, pointer: tuple[float, float] | None = (0.5, 0.5)
+) -> list[InputFrame]:
+    return [InputFrame(intent, pointer, None, 33 * (i + 1)) for i in range(n)]
+
+
+def test_recognizer_works_from_frames_without_landmarks() -> None:
+    r = GestureRecognizer(GestureConfig(), CursorConfig(margin=0.0))
+    actions = [a for f in frames(Intent.POINT, 3, (0.25, 0.75)) for a in r.update(f, True).actions]
+    assert [(a.type, a.x, a.y) for a in actions] == [(A.MOVE, 0.25, 0.75)]
+
+
+def test_frames_without_a_pointer_never_move_the_cursor() -> None:
+    r = GestureRecognizer(GestureConfig(), CursorConfig())
+    actions = [a for f in frames(Intent.POINT, 10, None) for a in r.update(f, True).actions]
+    assert actions == []
+    assert r.state is GestureState.POINTING

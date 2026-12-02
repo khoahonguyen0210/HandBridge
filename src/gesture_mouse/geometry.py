@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from enum import Enum
 
 import numpy as np
 
 from gesture_mouse.config import GestureConfig
+from gesture_mouse.inputs import Intent
 
 WRIST = 0
 THUMB_TIP = 4
@@ -16,15 +16,6 @@ RING_PIP, RING_TIP = 14, 16
 PINKY_PIP, PINKY_TIP = 18, 20
 
 MIN_HAND_SCALE = 1e-6
-
-
-class Intent(Enum):
-    NONE = "none"
-    POINT = "point"
-    LEFT_PINCH = "left_pinch"
-    RIGHT_PINCH = "right_pinch"
-    SCROLL = "scroll"
-    UNSURE = "unsure"
 
 
 @dataclass(frozen=True)

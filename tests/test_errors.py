@@ -17,6 +17,7 @@ from gesture_mouse.app import (
     run_app,
 )
 from gesture_mouse.camera import Camera
+from gesture_mouse.camera_source import CameraSource
 from gesture_mouse.config import AppConfig, CameraConfig, TrackerConfig
 from gesture_mouse.errors import CameraLostError
 from gesture_mouse.mouse_controller import MouseController
@@ -163,12 +164,10 @@ def test_watchdog_releases_button_when_hand_is_gone() -> None:
     mouse = MouseController(world.backend(), cfg.cursor)
     app = GestureMouseApp(
         cfg,
-        cam,
-        tracker,
+        CameraSource(cam, tracker, cfg.gesture, lambda frame: frame[:, ::-1]),
         mouse,
         world.display(""),
         draw=lambda *a: None,
-        mirror=lambda frame: frame[:, ::-1],
     )
     app.run()
     assert ("mouse_down", "left") in world.events

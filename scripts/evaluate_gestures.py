@@ -10,9 +10,11 @@ from pathlib import Path
 
 import numpy as np
 
+from gesture_mouse.camera_source import CameraFrameReader
 from gesture_mouse.config import AppConfig, load_config
-from gesture_mouse.geometry import Intent, classify_pose, intent_for
-from gesture_mouse.gesture_recognizer import ActionType, GestureRecognizer, HandObservation
+from gesture_mouse.geometry import classify_pose, intent_for
+from gesture_mouse.gesture_recognizer import ActionType, GestureRecognizer
+from gesture_mouse.inputs import HandObservation, Intent
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "evaluation"
 EXPECTED = {
@@ -114,14 +116,15 @@ def segments(rows: list[Row], label: str) -> list[tuple[int, int]]:
 
 def replay(session: Session, cfg: AppConfig) -> list[tuple[int, str]]:
     rec = GestureRecognizer(cfg.gesture, cfg.cursor)
+    reader = CameraFrameReader(cfg.gesture)
     events: list[tuple[int, str]] = []
     prev_t: int | None = None
     for row in session.rows:
         if prev_t is not None and row.t_ms - prev_t > GAP_MS:
-            for i in range(cfg.gesture.lost_hand_grace_frames + 1):
-                rec.update(None, prev_t + i + 1, True)
+            for _ in range(cfg.gesture.lost_hand_grace_frames + 1):
+                rec.update(None, True)
         prev_t = row.t_ms
-        out = rec.update(HandObservation(row.landmarks), row.t_ms, True)
+        out = rec.update(reader.read(HandObservation(row.landmarks), row.t_ms, rec.state), True)
         for action in out.actions:
             if action.type in (ActionType.LEFT_CLICK, ActionType.DRAG_START):
                 events.append((row.t_ms, "left"))

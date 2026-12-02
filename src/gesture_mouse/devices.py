@@ -8,7 +8,7 @@ from typing import Protocol
 from gesture_mouse.config import DeviceConfig, GestureConfig
 from gesture_mouse.errors import ConfigError
 from gesture_mouse.geometry import Pose, classify_pose
-from gesture_mouse.gesture_recognizer import HandObservation
+from gesture_mouse.inputs import HandObservation
 
 log = logging.getLogger(__name__)
 
