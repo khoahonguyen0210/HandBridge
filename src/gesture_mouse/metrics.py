@@ -12,7 +12,15 @@ from types import TracebackType
 
 STAGES = ("capture", "preprocess", "inference", "recognize", "dispatch", "draw", "display")
 SERIES = (*STAGES, "frame_age", "total")
-PACKAGES = ("mediapipe", "opencv-contrib-python", "numpy", "pyautogui", "gesture-mouse")
+PACKAGES = (
+    "mediapipe",
+    "opencv-contrib-python",
+    "numpy",
+    "pyautogui",
+    "onnxruntime",
+    "h5py",
+    "gesture-mouse",
+)
 
 
 def percentile(data: list[float], q: float) -> float:
