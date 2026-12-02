@@ -17,6 +17,8 @@ Resolved on 2026-10-09 with Python 3.12.10 on Windows 11. `pip check` reported "
 | build | 1.6.1 | MIT | Builds the release packages (development only) |
 | pyproject_hooks | 1.3.3 | MIT | Needed by `build` |
 | pyserial | 3.5 | BSD-3-Clause | Serial ports and `rfc2217://` addresses for `--serial` (optional extra `serial`, and development) |
+| onnxruntime | 1.32.0 | MIT | Runs the EMG model (optional extra `emg`, added on 2026-12-01) |
+| h5py | 3.16.0 | BSD-3-Clause | Reads EMG recordings (optional extra `emg`, added on 2026-12-01) |
 
 Notes:
 
@@ -42,6 +44,16 @@ Notes:
 
 - Arduino-ESP32 is LGPL. The firmware is built only for the simulator and is not shipped, so no binary is distributed.
 - The Wokwi license needs a free Wokwi account and lasts 30 days. The app sends the simulator only mouse action messages, over localhost.
+
+## Meta EMG model and data
+
+Added on 2026-12-01. The EMG input uses Meta's sEMG discrete-gesture model and recordings from Meta's `generic-neuromotor-interface` repository. Their code, data, and model weights use the CC BY-NC 4.0 license, which forbids commercial use.
+
+| Item | Decision |
+|---|---|
+| Meta's code | Not copied into this repository |
+| Recordings and model weights | Downloaded by the user, never committed (`*.hdf5`, `*.h5`, `*.ckpt`, `*.pt`, `*.pth` are ignored) |
+| Exported ONNX model | Made from the weights, so it carries the same license. Never committed (`models/` and `*.onnx` are ignored) |
 
 ## Hand landmark model
 

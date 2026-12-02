@@ -293,3 +293,20 @@ Idea, written before any measurement: if BENCH-3 shows `frame_age` p95 well abov
 | The Matter part (a software light and a controller) | Not started. See G2-1 |
 | `python -m pytest -q`, `ruff check .`, `ruff format --check .`, and `mypy src` | 252 passed, 4 deselected. All pass |
 | `python -m pytest --cov=gesture_mouse` | 93% overall. geometry 100%, gesture_recognizer 99%, devices 98%, replay 99%, latest_frame 95% |
+
+## One engine, EMG replay, and rename (2026-12-01)
+
+Run on a different Windows 11 machine, with Python 3.12.16 in a fresh virtual environment. The old `.venv` points to a Python on the first laptop and does not start here. No C compiler was installed, so the C tests were skipped. Windows Application Control blocked the compiled part of mypy 2.4, so the type check used mypy 1.17.1 without compiled parts. CI still uses mypy 2.4.
+
+| Command or procedure | Result |
+|---|---|
+| The gesture rules now take an input record (gesture, pointer, scroll, time) instead of hand points. The camera reader turns hand points into this record | Pass |
+| Same check before and after the change: 40 runs of 300 random hand poses, with three cursor margins and two drag times, about 140,000 steps | The labels, states, and actions were byte for byte the same |
+| Added the EMG replay: HDF5 reader at real speed, streaming ONNX model, event decoder, mapping to the input record, `--input emg-replay` | 25 new tests pass, with a fake ONNX model and tiny HDF5 files made during the test |
+| A small stand-in model of the same shape (Conv1d kernel 21 stride 10, two LSTM layers, a linear layer) in ONNX Runtime 1.32.0. Blocks of 10, 80, and 400 samples against one pass | Same number of outputs. Largest difference 7.3e-7. This checks the code, not Meta's model |
+| `run_app` with the stand-in model on a 3 s stand-in recording, dry run, real preview drawing, no window | 485 steps, 9 bars drawn each step, exit code 0 |
+| `scripts/emg_benchmark.py` on the stand-in model | Runs and saves JSON. The times describe the stand-in model only, so they are not reported |
+| Meta's real model and recordings | Not run. The ONNX export is not done yet |
+| Renamed the package to `handbridge` and the command to `handbridge` | `python -m handbridge --version` printed `handbridge 0.1.0` |
+| `python -m pytest -q`, `ruff check .`, `ruff format --check .`, and `mypy src` | 278 passed, 3 skipped (no C compiler), 4 deselected. All pass |
+| `python -m pytest --cov=handbridge` | 93% overall. gesture_recognizer 99%, emg_decoder 100%, emg_source 95%, camera_source 100% |

@@ -228,8 +228,8 @@ def load_session(path: str) -> SessionLike:
     model = resolve_model_path(path)
     if not model.is_file() or model.stat().st_size == 0:
         raise ModelNotFoundError(
-            f"EMG model not found or empty: {model}. Export it with tools/emg/export_onnx.py "
-            "(see the README section on EMG input)."
+            f"EMG model not found or empty: {model}. "
+            "See the README section 'Two inputs' for the model file the app expects."
         )
     import onnxruntime
 

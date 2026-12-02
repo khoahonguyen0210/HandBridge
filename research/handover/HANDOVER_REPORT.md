@@ -1,10 +1,12 @@
 # Handover Report
 
-Written on 2026-10-09 and updated on 2026-10-10 and 2026-11-15. Every claim in this report points to an entry in [`test_log.md`](test_log.md) or to a file in `research/repo-audit/`. Anything that was not run is marked "Not run".
+Written on 2026-10-09 and updated on 2026-10-10, 2026-11-15, and 2026-12-01. Every claim in this report points to an entry in [`test_log.md`](test_log.md) or to a file in `research/repo-audit/`. Anything that was not run is marked "Not run".
 
 ## 1. Summary
 
 HandBridge is a Python desktop app that runs on your own computer. With one hand in front of a laptop webcam, you can move the mouse, click, right click, drag, and scroll. It finds 21 points on your hand with MediaPipe's pretrained hand model, and it turns those points into mouse actions with simple distance rules. There is no trained gesture model.
+
+Since 2026-12-01, the gesture rules take a small input record, so a second input can drive them. That input replays wrist EMG recordings through an ONNX model. It has been checked only with a stand-in model, because Meta's model has not been exported yet. See the last section of `test_log.md`.
 
 All automated tests and code checks pass, and the camera and model work on the target laptop. The tests that need a person in front of the webcam are listed in section 5 for the owner to run.
 

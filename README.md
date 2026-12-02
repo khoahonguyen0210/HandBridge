@@ -2,13 +2,14 @@
 
 # HandBridge
 
-**Control your mouse with one hand in front of your laptop's webcam. Everything runs on your own computer.**
+**Control your mouse with one hand in front of your webcam, or with recorded wrist muscle signals. Everything runs on your own computer.**
 
 [![CI](https://github.com/khoahonguyen0210/HandBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/khoahonguyen0210/HandBridge/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7)
 ![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![ONNX Runtime](https://img.shields.io/badge/ONNX_Runtime-005CED?logo=onnx&logoColor=white)
 ![C](https://img.shields.io/badge/C-A8B9CC?logo=c&logoColor=black)
 ![C++](https://img.shields.io/badge/C++-00599C?logo=cplusplus&logoColor=white)
 ![ESP32](https://img.shields.io/badge/ESP32-E7352C?logo=espressif&logoColor=white)
@@ -23,11 +24,15 @@
 
 HandBridge watches your hand through the webcam and turns what you do into mouse moves, clicks, drags, and scrolls. It can also send the same actions to a small device over a serial connection. The device code is written in C and runs on a simulated ESP32 board. A held hand pose can also turn a light on or off. For now, these light actions run in a dry-run mode that only prints them.
 
+The same gesture engine has a second input: wrist EMG (electrical signals from the forearm muscles). It replays recordings from Meta's public sEMG dataset through Meta's discrete-gesture model, run with ONNX Runtime. **The EMG input replays recorded data in real time. It is not a live wristband.**
+
 ## Overview
 
 A mouse or trackpad is not always the easiest way to use a computer. This project asks a simple question: can one hand in front of an ordinary laptop webcam do the same job, safely and smoothly, with no extra hardware?
 
-It also has a second part for anyone interested in small devices. The app can send each mouse action to a device as a short message. The device code is written in C, a second program written in C++ checks it, and it runs on a simulated microcontroller.
+It also asks whether the same rules can be driven by a different sensor. The gesture engine only needs a gesture, a pointer position, and a time, so a webcam and a wrist EMG recording can feed it in the same way.
+
+It also has a third part for anyone interested in small devices. The app can send each mouse action to a device as a short message. The device code is written in C, a second program written in C++ checks it, and it runs on a simulated microcontroller.
 
 ## Key features
 
@@ -42,6 +47,8 @@ It also has a second part for anyone interested in small devices. The app can se
 - **Newest frame first**: an optional capture thread keeps only the newest frame, so one slow frame does not make the next frame older.
 - **Replay benchmark**: plays recorded clips back at their real speed, so every change is measured on the same input. It reports how many clips were recognized correctly and how long each frame took.
 - **Two MediaPipe modes**: VIDEO mode handles every frame in order. LIVE_STREAM mode lets MediaPipe skip frames when it is busy. A setting picks the mode, and the replay benchmark compares the two.
+- **Two inputs, one engine**: the webcam path and the EMG path both produce the same small input record. The gesture rules, the safety checks, and the mouse controller are shared.
+- **Streaming EMG inference**: the model runs on each new block of samples. The last samples and the model's memory are carried from one block to the next, so the result matches one pass over the whole recording.
 - **Light actions (dry run)**: hold a pose for one second to turn a light on or off or to change its brightness. Only these four actions exist.
 
 | Gesture | On your computer | In the Wokwi simulator (`--serial`) |
@@ -63,13 +70,28 @@ Light actions are off by default. To turn them on, set `devices.enabled = true` 
 | Index, middle, and ring fingers straight | Brightness up |
 | Only the little finger straight | Brightness down |
 
+With `--input emg-replay`, gestures found in the recording drive the same engine. The names are the gestures of Meta's model, and you can change the mapping in the `[emg]` settings.
+
+| EMG gesture | Engine input | Result |
+|---|---|---|
+| `index_press`, then `index_release` | Left pinch held | Click, or drag if held for 350 ms |
+| `middle_press`, then `middle_release` | Right pinch held | Right click |
+| `thumb_up` or `thumb_down` | Scroll | One scroll step up or down |
+| `thumb_in` or `thumb_out` | Pointer step | The cursor moves left or right |
+| `thumb_click` | Pause key | Pause or resume |
+
 ## Architecture
 
 ```mermaid
 flowchart LR
     W[Webcam or<br/>replay clip] --> C[Camera<br/>newest frame, mirror]
     C --> T[Hand tracker<br/>MediaPipe, 21 points<br/>VIDEO or LIVE_STREAM]
-    T --> R[Gesture rules<br/>state machine]
+    T --> CR[Camera reader<br/>points to gesture and pointer]
+    E[Recorded wrist EMG<br/>HDF5, 16 channels, 2000 Hz] --> X[EMG model<br/>ONNX Runtime, streaming]
+    X --> DE[Event decoder<br/>threshold 0.35, 50 ms]
+    CR --> F[Input record<br/>gesture, pointer, scroll, time]
+    DE --> F
+    F --> R[Gesture rules<br/>state machine]
     R --> M[Mouse controller]
     M --> O[Operating system mouse<br/>PyAutoGUI]
     R --> P[Preview window]
@@ -80,7 +102,10 @@ flowchart LR
 
 - **Camera** reads a frame and flips it like a mirror, so moving your hand right moves the cursor right. With `camera.latest_frame_only = true`, a thread reads the camera and keeps only the newest frame. In the replay benchmark, a recorded clip takes the place of the webcam.
 - **Hand tracker** uses MediaPipe's ready-made hand model to find 21 points on your hand. In VIDEO mode, the app waits for each result. In LIVE_STREAM mode, the app does not wait and uses the newest result that MediaPipe has finished.
-- **Gesture rules** decide which gesture you are making from those points. A finger counts as straight when its tip is farther from the wrist than its middle joint. A pinch is the gap between two fingertips divided by the size of your hand, so it works the same near or far from the camera.
+- **Camera reader** decides which gesture you are making from those points. A finger counts as straight when its tip is farther from the wrist than its middle joint. A pinch is the gap between two fingertips divided by the size of your hand, so it works the same near or far from the camera.
+- **Input record** holds one gesture, one pointer position, one scroll position, and the time. Both inputs make one record per step, so the gesture rules never see hand points or EMG samples.
+- **EMG path** reads the recording at its real speed. Each step, the new samples go to the model, which gives the chance of each of 9 gestures every 5 ms. A gesture counts when its chance rises above 0.35, at most once every 50 ms. A short hold after each event makes sure a quick tap still becomes one click.
+- **Gesture rules** wait for a gesture to last 3 steps, tell a click from a drag, and release buttons safely.
 - **Mouse controller** smooths the cursor and sends each action to the system mouse. With `--serial`, it sends the action to the device instead.
 - **Light actions** look for four held poses that the mouse gestures do not use. They accept only light on, light off, brightness up, and brightness down. Pausing the app also pauses them.
 
@@ -92,6 +117,7 @@ flowchart LR
 | Camera | OpenCV | Read webcam frames and draw the preview |
 | Hand tracking | MediaPipe Hand Landmarker (pretrained), NumPy | Find 21 points on the hand |
 | Mouse control | PyAutoGUI | Move, click, drag, and scroll the system mouse |
+| EMG input (optional) | ONNX Runtime, h5py, Meta's sEMG discrete-gesture model | Read EMG recordings and run the model |
 | Device code | C11, CRC-16 | Read messages from the computer on the device |
 | Reference parser | C++17, libFuzzer | Check the C parser with fuzz testing |
 | C checks | MSVC, Clang, GCC, AddressSanitizer, UBSan | Build the C code and catch memory mistakes and other hidden bugs |
@@ -102,6 +128,10 @@ flowchart LR
 ## Data model
 
 **Hand points.** For every frame, the tracker returns 21 points on the hand. Each point has an x and y position between 0 and 1 (relative to the frame) and a depth value. The gesture rules use only these points, never the picture itself.
+
+**Input record.** Each step makes one record: the gesture (point, left pinch, right pinch, scroll, none, or unsure), a pointer position between 0 and 1, a scroll position, and the time in milliseconds.
+
+**EMG recordings and model.** A recording is an HDF5 file with a `data` table. Its `emg` field holds 16 channels per sample at 2000 samples per second. The app expects an ONNX model with inputs `emg` (1 x 16 x samples), `h0` and `c0` (the LSTM memory), and outputs `logits`, `h1`, and `c1`. The model file must list its gesture names in its metadata, under `gestures`. It may also list `kernel`, `stride`, and `sample_rate`.
 
 **Serial messages.** With `--serial`, each mouse action is sent as one small binary message. This example moves the cursor 12 pixels right and 5 pixels up:
 
@@ -165,6 +195,11 @@ The [`firmware/wokwi/`](firmware/wokwi/) folder runs the same C files on a simul
 - [ ] **Phase 16, Accuracy**: record labeled sessions with a real hand, tune the pinch limits, and measure how often each gesture is right.
 - [ ] **Phase 17, Trained model**: compare a small trained model with the gesture rules on the same recordings.
 - [ ] **Phase 18, Real board**: run the device code on a real ESP32 that works as a USB mouse.
+- [x] **Phase 19, One engine**: the gesture rules take an input record instead of hand points. Their output did not change.
+- [x] **Phase 20, EMG replay**: replay an EMG recording through an ONNX model, decode gesture events, and drive the mouse.
+- [x] **Phase 21, EMG benchmark script**: time the model per block of samples and report p50, p95, p99, and the real-time factor.
+- [ ] **Phase 22, EMG model export**: export Meta's model to ONNX with its memory as inputs and outputs, and check it against PyTorch.
+- [ ] **Phase 23, EMG results**: measure speed, precision, and recall on Meta's test users and fill in the EMG table.
 
 Checked phases are done. Unchecked phases are not started.
 
@@ -180,8 +215,8 @@ Measured on one laptop (ThinkPad X1 Yoga, Intel i7-1260P, Windows 11, plugged in
 
 | Other measures | Result |
 |---|---|
-| Automated tests | **252 passed**, no camera or mouse needed |
-| Line coverage | **93%** overall, and **99 to 100%** for the gesture logic |
+| Automated tests | **278 passed**, no camera, mouse, or EMG data needed (3 C tests skip without a C compiler) |
+| Line coverage | **93%** overall, and **99 to 100%** for the gesture logic and the EMG decoder |
 | C protocol tests | **1,000,068 checks** passed, with tools that catch memory bugs and undefined behavior |
 | C and C++ parsers compared | **202,004** test streams and **648,073** fuzzed inputs in two runs, **0** differences |
 | MediaPipe GPU delegate on Windows | Not available. The Windows package reports "GPU processing is disabled in build flags", so the app uses the CPU |
@@ -193,6 +228,17 @@ Measured on one laptop (ThinkPad X1 Yoga, Intel i7-1260P, Windows 11, plugged in
 Profiling showed that one Windows camera driver (DirectShow) gave only 9.9 frames per second, while another (Media Foundation) gave 30. Switching drivers helped the most. Most of each frame is now spent in the hand model, so rewriting code in C++ or Rust would not help, and it was not done.
 
 These results come from one laptop and do not claim to hold on every computer. Every measurement and its conditions are in [`research/handover/test_log.md`](research/handover/test_log.md).
+
+### EMG input
+
+Not measured yet. The model file is not exported yet, so this table is empty on purpose. `scripts/emg_benchmark.py` fills it: 100 warm-up calls, then 2000 timed calls, with blocks of 20 samples (10 ms) and 80 samples (40 ms). It saves every result as JSON in `output/benchmarks/`. The real-time factor is the compute time divided by the length of the block. Below 1.0, the model keeps up with the signal.
+
+| Path | p50 (ms) | p95 (ms) | Real-time factor | Precision / recall | Size (MB) |
+|---|---|---|---|---|---|
+| EMG, ONNX Runtime FP32 | Not measured | Not measured | Not measured | Not measured | Not measured |
+| EMG, ONNX Runtime INT8 | Not measured | Not measured | Not measured | Not measured | Not measured |
+
+The streaming code was checked with a small stand-in model of the same shape (a Conv1d layer with kernel 21 and stride 10, two LSTM layers, and a linear layer) in real ONNX Runtime. Blocks of 10, 80, and 400 samples gave the same output as one pass, with a largest difference of 7.3e-7. This checks the code, not Meta's model.
 
 ### Planned experiments
 
@@ -235,6 +281,12 @@ python scripts/fetch_model.py
 
 The model file is downloaded once. It is not stored in the repository.
 
+For the EMG input, also install the optional packages:
+
+```powershell
+python -m pip install -e ".[dev,emg]"
+```
+
 ### 3. Try it without moving the mouse
 
 ```powershell
@@ -257,8 +309,29 @@ python -m handbridge
 | `--log-level DEBUG` | Show more detail |
 | `--max-frames 300` | Stop after 300 frames |
 | `--serial PORT` | Send actions to a serial device instead of the mouse (see [`firmware/wokwi/README.md`](firmware/wokwi/README.md)) |
+| `--input emg-replay` | Replay a wrist EMG recording instead of using the webcam |
+| `--recording FILE` | The HDF5 recording to replay with `--input emg-replay` |
 
 Light actions need no extra option. Set `devices.enabled = true` in a settings file and pass the file with `--config`.
+
+## Two inputs
+
+The EMG input replays a recording. It does not read a real wristband, so there is no Bluetooth, no timing jitter, and no new users. It is a test of the engine and the model, not a finished product.
+
+What you need:
+
+1. Recordings from Meta's public dataset for the discrete-gesture task. Download them with the scripts in Meta's `generic-neuromotor-interface` repository.
+2. Meta's model exported to ONNX in the form described in [Data model](#data-model), saved as `models/emg/discrete_gestures.onnx`. This export is not in this repository yet (Phase 22).
+
+```powershell
+python -m handbridge --input emg-replay --recording path\to\recording.hdf5
+python -m handbridge --input emg-replay --recording path\to\recording.hdf5 --serial rfc2217://localhost:4000
+python scripts/emg_benchmark.py --model models/emg/discrete_gestures.onnx
+```
+
+The EMG replay never moves the real mouse. It uses dry run, or the serial device when you pass `--serial`. The preview window shows the chance of each gesture and the latest events. The replay stops at the end of the recording.
+
+Meta's code, data, and model weights use the CC BY-NC 4.0 license (no commercial use). None of them are in this repository. Never commit the recordings or the exported model.
 
 ## Testing
 
@@ -273,11 +346,11 @@ python scripts/check_all.py --all    # also the real camera and the Wokwi firmwa
 |---|---|---|
 | Package, code style, and types | `pip check`, `ruff check .`, `ruff format --check .`, `mypy src` | Nothing |
 | C and C++ tests | `python firmware/build.py --test --sanitize` | A C compiler (MSVC, Clang, or GCC) |
-| Python tests | `pytest -q -m "not hardware"` | Nothing |
+| Python tests | `pytest -q -m "not hardware and not data"` | Nothing |
 | Camera tests (`--hardware`) | `pytest -q -m hardware` | The webcam and the model file |
 | Firmware build (`--firmware`) | `pio run -d firmware/wokwi` | PlatformIO |
 
-The Python tests use a fake camera, fake hands, a fake mouse, and a fake serial device, so they run anywhere. For every push, CI runs the same checks on Linux and Windows and builds the ESP32 firmware on Linux.
+The Python tests use a fake camera, fake hands, a fake mouse, a fake serial device, a fake ONNX model, and tiny EMG files made during the test, so they run anywhere. Tests marked `data` need Meta's recordings and never run in CI. For every push, CI runs the same checks on Linux and Windows and builds the ESP32 firmware on Linux.
 
 To measure speed and accuracy on your own machine:
 
@@ -313,13 +386,16 @@ Settings live in [`config/default.toml`](config/default.toml). Copy the file, ch
 | `tracker.running_mode` | `video` or `live_stream` |
 | `tracker.delegate` | `cpu` or `gpu`. The Windows MediaPipe package supports only `cpu` |
 | `devices.enabled`, `devices.hold_ms`, `devices.cooldown_ms` | Turn on light actions, and set the hold time and the shortest gap between two actions |
+| `emg.model_path` | Where the exported EMG model is |
+| `emg.threshold`, `emg.debounce_ms` | How sure the model must be before a gesture counts, and the shortest gap between two events of one gesture |
+| `emg.left_press` and the other `emg.*` names | Which model gesture does which action. An empty name turns the action off |
 
 ## Repository layout
 
 ```text
-src/handbridge/   Camera, hand tracker, gesture rules, mouse control, preview, app
+src/handbridge/      Camera and EMG inputs, hand tracker, gesture rules, mouse control, preview, app
 tests/               Automated tests with fake hardware
-scripts/             Model download, camera list, benchmarks, clip and landmark recording, evaluation, checks
+scripts/             Model download, camera list, camera and EMG benchmarks, clip and landmark recording, evaluation, checks
 firmware/            C protocol code, C++ reference parser, fuzzer and seed inputs, tests, Wokwi ESP32 demo
 config/              Default settings
 research/            Notes on other projects, dependency licenses, exact versions, test log, handover report
@@ -331,6 +407,7 @@ research/            Notes on other projects, dependency licenses, exact version
 - Camera frames are processed in memory. The app never saves, sends, or uploads them.
 - Only `record_clips.py` saves video, and only while you run it. The clips show you and your room, so they stay in `output/clips`, which git ignores. Do not share them.
 - The only network use is the one-time model download and installing packages.
+- EMG recordings are read from your disk and never saved again, sent, or uploaded. They hold only muscle signals from Meta's public dataset.
 - Recordings for evaluation hold only the coordinates of the hand points, never images. They stay in the `output/` folder, which git ignores.
 - Gestures can only move, click, drag, and scroll, plus the four light actions when you turn them on. They cannot type, run commands, open files, or start programs. Light actions can never reach locks, doors, alarms, heaters, or any other device.
 - The app uses no accounts, keys, or cloud services. The optional Wokwi demo needs a free Wokwi account, and the app sends it only mouse action messages over localhost.
@@ -342,6 +419,7 @@ research/            Notes on other projects, dependency licenses, exact version
 - Gestures need one hand and fine finger control, so they do not suit everyone. Keep the keyboard and trackpad as a fallback.
 - Tracking quality can change with light, distance, and skin tone. No general accuracy is claimed.
 - Light actions only print what they would do. No Matter light or real lamp has been connected yet.
+- The EMG input replays recordings. It has not been tested with a real wristband, with Meta's real model file, or on users outside the dataset.
 - Replay results need clips of a real hand. The replay tools were checked only on blank test clips, which say nothing about speed or accuracy.
 
 ## Engineering goals
@@ -371,4 +449,4 @@ This is a personal project, built from start to finish by one person. Issues and
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE). No code from other projects is copied into this repository. The licenses of all dependencies are listed in [`research/repo-audit/license_and_dependency_audit.md`](research/repo-audit/license_and_dependency_audit.md).
+MIT. See [`LICENSE`](LICENSE). No code from other projects is copied into this repository. Meta's EMG code, data, and model weights are CC BY-NC 4.0 and are not part of this repository. The licenses of all dependencies are listed in [`research/repo-audit/license_and_dependency_audit.md`](research/repo-audit/license_and_dependency_audit.md).
