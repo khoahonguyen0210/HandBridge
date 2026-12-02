@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "gesture-mouse"
+name = "handbridge"
 version = "0.1.0"
-description = "Real-time webcam hand-gesture mouse control. Local processing only."
+description = "Mouse control from webcam hand gestures or recorded wrist EMG. Local processing only."
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
@@ -30,7 +30,7 @@ dev = [
 ]
 
 [project.scripts]
-gesture-mouse = "gesture_mouse.__main__:main"
+handbridge = "handbridge.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

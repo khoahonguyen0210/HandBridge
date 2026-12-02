@@ -11,10 +11,10 @@ from typing import Any
 
 import numpy as np
 
-from gesture_mouse.config import TrackerConfig
-from gesture_mouse.errors import ConfigError, ModelNotFoundError
-from gesture_mouse.inputs import HandObservation
-from gesture_mouse.metrics import summarize
+from handbridge.config import TrackerConfig
+from handbridge.errors import ConfigError, ModelNotFoundError
+from handbridge.inputs import HandObservation
+from handbridge.metrics import summarize
 
 log = logging.getLogger(__name__)
 

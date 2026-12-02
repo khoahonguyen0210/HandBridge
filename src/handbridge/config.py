@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from gesture_mouse.errors import ConfigError
+from handbridge.errors import ConfigError
 
 CAMERA_BACKENDS = ("auto", "dshow", "msmf")
 RUNNING_MODES = ("video", "live_stream")
@@ -77,7 +77,7 @@ class CursorConfig:
 
 @dataclass(frozen=True)
 class UiConfig:
-    window_title: str = "Gesture Mouse"
+    window_title: str = "HandBridge"
     show_debug_values: bool = False
 
 

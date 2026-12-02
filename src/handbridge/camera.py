@@ -8,8 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from gesture_mouse.config import CameraConfig
-from gesture_mouse.errors import CameraLostError, CameraOpenError, ConfigError
+from handbridge.config import CameraConfig
+from handbridge.errors import CameraLostError, CameraOpenError, ConfigError
 
 log = logging.getLogger(__name__)
 

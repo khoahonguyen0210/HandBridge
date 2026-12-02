@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from gesture_mouse.metrics import CpuMeter, FpsCounter, FrameGapCounter, Recorder, summarize
+from handbridge.metrics import CpuMeter, FpsCounter, FrameGapCounter, Recorder, summarize
 
 
 def test_u_met_01_summary_of_known_values() -> None:

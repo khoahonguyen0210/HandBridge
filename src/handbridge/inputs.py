@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Protocol
 import numpy as np
 
 if TYPE_CHECKING:
-    from gesture_mouse.gesture_recognizer import GestureState
-    from gesture_mouse.metrics import Recorder
+    from handbridge.gesture_recognizer import GestureState
+    from handbridge.metrics import Recorder
 
 
 class Intent(Enum):

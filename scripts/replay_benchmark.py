@@ -10,11 +10,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from gesture_mouse.config import DELEGATES, RUNNING_MODES, AppConfig, load_config, validate
-from gesture_mouse.errors import ConfigError, GestureMouseError
-from gesture_mouse.hand_tracker import HandTracker, create_tracker, resolve_model_path
-from gesture_mouse.metrics import machine_record
-from gesture_mouse.replay import load_labels, parse_size, run_set
+from handbridge.config import DELEGATES, RUNNING_MODES, AppConfig, load_config, validate
+from handbridge.errors import ConfigError, HandBridgeError
+from handbridge.hand_tracker import HandTracker, create_tracker, resolve_model_path
+from handbridge.metrics import machine_record
+from handbridge.replay import load_labels, parse_size, run_set
 
 ROOT = Path(__file__).resolve().parent.parent
 CLIP_DIR = ROOT / "output" / "clips"
@@ -97,7 +97,7 @@ def main() -> int:
         configs = variants(cfg, args.mode, args.delegate, args.model)
         for each in configs:
             validate(each)
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 2
 
@@ -127,7 +127,7 @@ def main() -> int:
                     }
                     runs.append(run)
                     print(describe(run))
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 3
 

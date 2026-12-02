@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 
 from fakes import FakeSession, World
-from gesture_mouse.__main__ import main
-from gesture_mouse.app import EXIT_OK, run_app
-from gesture_mouse.config import AppConfig, CursorConfig, EmgConfig, GestureConfig, load_config
-from gesture_mouse.emg_decoder import EmgEvent, EmgMapper, EventDecoder, sigmoid
-from gesture_mouse.emg_source import (
+from handbridge.__main__ import main
+from handbridge.app import EXIT_OK, run_app
+from handbridge.config import AppConfig, CursorConfig, EmgConfig, GestureConfig, load_config
+from handbridge.emg_decoder import EmgEvent, EmgMapper, EventDecoder, sigmoid
+from handbridge.emg_source import (
     EmgRecording,
     EmgSource,
     StreamingModel,
@@ -20,9 +20,9 @@ from gesture_mouse.emg_source import (
     model_info,
     open_emg_source,
 )
-from gesture_mouse.errors import ConfigError, EndOfInput, ModelNotFoundError
-from gesture_mouse.gesture_recognizer import ActionType, GestureRecognizer
-from gesture_mouse.inputs import Intent
+from handbridge.errors import ConfigError, EndOfInput, ModelNotFoundError
+from handbridge.gesture_recognizer import ActionType, GestureRecognizer
+from handbridge.inputs import Intent
 
 GESTURES = (
     "index_press",

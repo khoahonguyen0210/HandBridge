@@ -1,32 +1,32 @@
 from __future__ import annotations
 
 
-class GestureMouseError(Exception):
+class HandBridgeError(Exception):
     pass
 
 
-class ConfigError(GestureMouseError):
+class ConfigError(HandBridgeError):
     def __init__(self, problems: list[str] | str) -> None:
         self.problems = [problems] if isinstance(problems, str) else list(problems)
         lines = "\n".join(f"  - {p}" for p in self.problems)
         super().__init__(f"Invalid configuration:\n{lines}")
 
 
-class CameraOpenError(GestureMouseError):
+class CameraOpenError(HandBridgeError):
     pass
 
 
-class CameraLostError(GestureMouseError):
+class CameraLostError(HandBridgeError):
     pass
 
 
-class ModelNotFoundError(GestureMouseError):
+class ModelNotFoundError(HandBridgeError):
     pass
 
 
-class InputControlError(GestureMouseError):
+class InputControlError(HandBridgeError):
     pass
 
 
-class EndOfInput(GestureMouseError):
+class EndOfInput(HandBridgeError):
     pass

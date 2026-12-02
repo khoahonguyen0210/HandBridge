@@ -7,12 +7,12 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from gesture_mouse.app import GestureMouseApp, OpenCvDisplay, make_camera, mirror_frame
-from gesture_mouse.camera_source import CameraSource
-from gesture_mouse.config import load_config
-from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.hand_tracker import create_tracker
-from gesture_mouse.metrics import (
+from handbridge.app import HandBridgeApp, OpenCvDisplay, make_camera, mirror_frame
+from handbridge.camera_source import CameraSource
+from handbridge.config import load_config
+from handbridge.errors import HandBridgeError
+from handbridge.hand_tracker import create_tracker
+from handbridge.metrics import (
     CpuMeter,
     FrameGapCounter,
     Recorder,
@@ -20,8 +20,8 @@ from gesture_mouse.metrics import (
     rounded,
     stage_table,
 )
-from gesture_mouse.mouse_controller import DryRunBackend, MouseController
-from gesture_mouse.replay import CountingTracker, NoDisplay, parse_size
+from handbridge.mouse_controller import DryRunBackend, MouseController
+from handbridge.replay import CountingTracker, NoDisplay, parse_size
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "benchmarks"
 
@@ -44,7 +44,7 @@ def main() -> int:
             overrides["camera"] = {"width": width, "height": height}
         cfg = load_config(args.config, overrides)
         tracker = CountingTracker(create_tracker(cfg.tracker))
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 2
 
@@ -56,7 +56,7 @@ def main() -> int:
         tracker.start()
         display = NoDisplay() if args.no_show else OpenCvDisplay("Benchmark (dry run)")
         source = CameraSource(camera, tracker, cfg.gesture, mirror_frame)
-        app = GestureMouseApp(cfg, source, mouse, display, dry_run=True)
+        app = HandBridgeApp(cfg, source, mouse, display, dry_run=True)
         for _ in range(args.warmup):
             app.step()
         app.metrics = Recorder()
@@ -76,7 +76,7 @@ def main() -> int:
         failed = camera.failed_reads - failed_before
         replaced = getattr(camera, "replaced", 0) - replaced_before
         hand_frames = tracker.hand_frames
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 3
     finally:

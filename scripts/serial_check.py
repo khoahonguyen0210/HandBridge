@@ -4,8 +4,8 @@ import argparse
 import statistics
 import sys
 
-from gesture_mouse.errors import InputControlError
-from gesture_mouse.serial_backend import MsgType, SerialLink, encode, monotonic_ms
+from handbridge.errors import InputControlError
+from handbridge.serial_backend import MsgType, SerialLink, encode, monotonic_ms
 
 
 def measure(link: SerialLink, count: int, timeout_ms: int) -> tuple[list[int], list[int]]:

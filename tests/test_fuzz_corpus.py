@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-from gesture_mouse.serial_backend import decode
+from handbridge.serial_backend import decode
 
 SCRIPT = Path(__file__).resolve().parent.parent / "firmware" / "fuzz" / "seed_corpus.py"
 

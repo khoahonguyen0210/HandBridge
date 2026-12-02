@@ -5,11 +5,11 @@ import sys
 
 import pytest
 
-from gesture_mouse.config import CursorConfig
-from gesture_mouse.errors import InputControlError
-from gesture_mouse.gesture_recognizer import Action, ActionType, GestureState
-from gesture_mouse.mouse_controller import MouseController
-from gesture_mouse.serial_backend import (
+from handbridge.config import CursorConfig
+from handbridge.errors import InputControlError
+from handbridge.gesture_recognizer import Action, ActionType, GestureState
+from handbridge.mouse_controller import MouseController
+from handbridge.serial_backend import (
     ACK_TIMEOUT_MS,
     HELLO_TIMEOUT_MS,
     Frame,

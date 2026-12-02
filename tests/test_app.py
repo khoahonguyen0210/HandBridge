@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from fakes import World
-from gesture_mouse.__main__ import main
-from gesture_mouse.app import (
+from handbridge.__main__ import main
+from handbridge.app import (
     EXIT_CAMERA,
     EXIT_INPUT,
     EXIT_INTERRUPT,
@@ -18,9 +18,9 @@ from gesture_mouse.app import (
     EXIT_UNEXPECTED,
     run_app,
 )
-from gesture_mouse.config import AppConfig, TrackerConfig
-from gesture_mouse.errors import CameraLostError, CameraOpenError, InputControlError
-from gesture_mouse.hand_tracker import HandTracker
+from handbridge.config import AppConfig, TrackerConfig
+from handbridge.errors import CameraLostError, CameraOpenError, InputControlError
+from handbridge.hand_tracker import HandTracker
 from helpers import make_hand
 
 PINCH = make_hand("pinch_left")
@@ -162,7 +162,7 @@ def test_start_paused_sends_nothing() -> None:
 
 def test_importing_the_app_loads_no_hardware_library() -> None:
     code = (
-        "import sys, gesture_mouse.app, gesture_mouse.__main__;"
+        "import sys, handbridge.app, handbridge.__main__;"
         "names = ('cv2','mediapipe','pyautogui','serial','onnxruntime','h5py');"
         "print([m for m in names if m in sys.modules])"
     )
@@ -187,14 +187,14 @@ def test_serial_and_dry_run_cannot_be_combined(capsys: pytest.CaptureFixture[str
 
 
 def test_frame_age_uses_the_frame_the_landmarks_came_from() -> None:
-    from gesture_mouse.app import GestureMouseApp
-    from gesture_mouse.camera_source import CameraSource
-    from gesture_mouse.mouse_controller import DryRunBackend, MouseController
+    from handbridge.app import HandBridgeApp
+    from handbridge.camera_source import CameraSource
+    from handbridge.mouse_controller import DryRunBackend, MouseController
 
     world = World([None] * 3)
     tracker = world.tracker(AppConfig().tracker)
     tracker.result_timestamp_ms = 10
-    app = GestureMouseApp(
+    app = HandBridgeApp(
         AppConfig(),
         CameraSource(world.camera(AppConfig().camera), tracker, AppConfig().gesture, lambda f: f),
         MouseController(DryRunBackend(), AppConfig().cursor),

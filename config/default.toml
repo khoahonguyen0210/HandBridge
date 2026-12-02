@@ -1,4 +1,4 @@
-# Default settings for Gesture Mouse.
+# Default settings for HandBridge.
 # Copy this file, change only the keys you need, and pass it with --config.
 # Numbers are starting values. Tune them for your camera and hand.
 
@@ -41,7 +41,7 @@ dead_zone_px = 3                # ignore cursor moves smaller than this
 screen_edge_margin_px = 2       # keep the cursor this far from the screen corners
 
 [ui]
-window_title = "Gesture Mouse"
+window_title = "HandBridge"
 show_debug_values = false       # show pinch ratios on the preview
 
 [control]
@@ -51,7 +51,7 @@ quit_keys = ["q", "Esc"]
 
 [logging]
 level = "INFO"                  # DEBUG, INFO, WARNING, ERROR, or CRITICAL
-# file = "output/logs/gesture_mouse.log"
+# file = "output/logs/handbridge.log"
 
 [devices]
 enabled = false                 # turn on light actions from held hand poses

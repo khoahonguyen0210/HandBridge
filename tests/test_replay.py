@@ -7,11 +7,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from gesture_mouse.config import AppConfig
-from gesture_mouse.errors import CameraOpenError, ConfigError
-from gesture_mouse.gesture_recognizer import ActionType
-from gesture_mouse.inputs import HandObservation
-from gesture_mouse.replay import (
+from handbridge.config import AppConfig
+from handbridge.errors import CameraOpenError, ConfigError
+from handbridge.gesture_recognizer import ActionType
+from handbridge.inputs import HandObservation
+from handbridge.replay import (
     Clip,
     EndOfClip,
     ReplayCamera,

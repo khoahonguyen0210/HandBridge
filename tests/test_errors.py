@@ -6,21 +6,21 @@ from typing import Any
 import pytest
 
 from fakes import World
-from gesture_mouse import __main__ as cli
-from gesture_mouse.app import (
+from handbridge import __main__ as cli
+from handbridge.app import (
     EXIT_CAMERA,
     EXIT_CONFIG,
     EXIT_MODEL,
     EXIT_OK,
     EXIT_UNEXPECTED,
-    GestureMouseApp,
+    HandBridgeApp,
     run_app,
 )
-from gesture_mouse.camera import Camera
-from gesture_mouse.camera_source import CameraSource
-from gesture_mouse.config import AppConfig, CameraConfig, TrackerConfig
-from gesture_mouse.errors import CameraLostError
-from gesture_mouse.mouse_controller import MouseController
+from handbridge.camera import Camera
+from handbridge.camera_source import CameraSource
+from handbridge.config import AppConfig, CameraConfig, TrackerConfig
+from handbridge.errors import CameraLostError
+from handbridge.mouse_controller import MouseController
 from helpers import make_hand
 
 PINCH = make_hand("pinch_left")
@@ -101,7 +101,7 @@ def test_i_err_04_camera_lost_releases_button_first() -> None:
 def test_i_err_05_missing_model_exits_4_without_mouse(tmp_path: Path) -> None:
     world = World([])
     cfg = AppConfig(tracker=TrackerConfig(model_path=str(tmp_path / "missing.task")))
-    from gesture_mouse.hand_tracker import HandTracker
+    from handbridge.hand_tracker import HandTracker
 
     code = run_app(
         cfg,
@@ -162,7 +162,7 @@ def test_watchdog_releases_button_when_hand_is_gone() -> None:
     cam = world.camera(cfg.camera)
     tracker = world.tracker(cfg.tracker)
     mouse = MouseController(world.backend(), cfg.cursor)
-    app = GestureMouseApp(
+    app = HandBridgeApp(
         cfg,
         CameraSource(cam, tracker, cfg.gesture, lambda frame: frame[:, ::-1]),
         mouse,
@@ -181,7 +181,7 @@ def test_watchdog_releases_button_when_hand_is_gone() -> None:
 
 
 def test_failsafe_stop_is_not_an_error() -> None:
-    from gesture_mouse.errors import InputControlError
+    from handbridge.errors import InputControlError
 
     moving = [make_hand("point", offset=(0.01 * i, 0.0)) for i in range(40)]
     world = World(moving, fail_at={"move": (6, InputControlError("failsafe"))})

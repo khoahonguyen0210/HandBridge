@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any, Protocol
 
-from gesture_mouse.errors import InputControlError
-from gesture_mouse.gesture_recognizer import GestureState
+from handbridge.errors import InputControlError
+from handbridge.gesture_recognizer import GestureState
 
 log = logging.getLogger(__name__)
 

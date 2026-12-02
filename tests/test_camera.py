@@ -8,9 +8,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-from gesture_mouse.camera import PROPS, Camera, backend_api
-from gesture_mouse.config import CameraConfig
-from gesture_mouse.errors import CameraLostError, CameraOpenError, ConfigError
+from handbridge.camera import PROPS, Camera, backend_api
+from handbridge.config import CameraConfig
+from handbridge.errors import CameraLostError, CameraOpenError, ConfigError
 
 FRAME = np.zeros((4, 6, 3), dtype=np.uint8)
 

@@ -11,9 +11,9 @@ from typing import Any
 
 import numpy as np
 
-from gesture_mouse.emg_source import SessionLike, StreamingModel, load_session
-from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.metrics import machine_record, summarize
+from handbridge.emg_source import SessionLike, StreamingModel, load_session
+from handbridge.errors import HandBridgeError
+from handbridge.metrics import machine_record, summarize
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "benchmarks"
 DIGITS = 4
@@ -78,7 +78,7 @@ def main() -> int:
     for path in args.model:
         try:
             session = load_session(path)
-        except GestureMouseError as exc:
+        except HandBridgeError as exc:
             print(exc, file=sys.stderr)
             return 2
         size = Path(path).stat().st_size

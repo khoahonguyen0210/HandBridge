@@ -6,17 +6,17 @@ from typing import Protocol
 
 import numpy as np
 
-from gesture_mouse.config import GestureConfig
-from gesture_mouse.geometry import (
+from handbridge.config import GestureConfig
+from handbridge.geometry import (
     INDEX_TIP,
     MIDDLE_TIP,
     THUMB_TIP,
     classify_pose,
     intent_for,
 )
-from gesture_mouse.gesture_recognizer import GestureState
-from gesture_mouse.inputs import HandObservation, InputFrame, Intent, Tick
-from gesture_mouse.metrics import Recorder
+from handbridge.gesture_recognizer import GestureState
+from handbridge.inputs import HandObservation, InputFrame, Intent, Tick
+from handbridge.metrics import Recorder
 
 log = logging.getLogger(__name__)
 

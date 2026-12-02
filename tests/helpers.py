@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from gesture_mouse.inputs import HandObservation
+from handbridge.inputs import HandObservation
 
 WRIST_AT = (0.5, 0.75)
 HAND_SIZE = 0.15

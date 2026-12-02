@@ -7,16 +7,16 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from gesture_mouse.camera import Camera
-from gesture_mouse.camera_source import CameraLike, CameraSource, TrackerLike
-from gesture_mouse.config import AppConfig, CameraConfig, DeviceConfig, TrackerConfig
-from gesture_mouse.devices import (
+from handbridge.camera import Camera
+from handbridge.camera_source import CameraLike, CameraSource, TrackerLike
+from handbridge.config import AppConfig, CameraConfig, DeviceConfig, TrackerConfig
+from handbridge.devices import (
     DeviceBackend,
     DeviceController,
     DeviceGestures,
     make_device_backend,
 )
-from gesture_mouse.errors import (
+from handbridge.errors import (
     CameraLostError,
     CameraOpenError,
     ConfigError,
@@ -24,18 +24,18 @@ from gesture_mouse.errors import (
     InputControlError,
     ModelNotFoundError,
 )
-from gesture_mouse.gesture_recognizer import GestureRecognizer
-from gesture_mouse.hand_tracker import create_tracker
-from gesture_mouse.inputs import InputFrame, Source
-from gesture_mouse.latest_frame import LatestFrameCamera
-from gesture_mouse.metrics import FpsCounter, FrameGapCounter, Recorder
-from gesture_mouse.mouse_controller import (
+from handbridge.gesture_recognizer import GestureRecognizer
+from handbridge.hand_tracker import create_tracker
+from handbridge.inputs import InputFrame, Source
+from handbridge.latest_frame import LatestFrameCamera
+from handbridge.metrics import FpsCounter, FrameGapCounter, Recorder
+from handbridge.mouse_controller import (
     DryRunBackend,
     MouseBackend,
     MouseController,
     PyAutoGuiBackend,
 )
-from gesture_mouse.overlay import draw_overlay
+from handbridge.overlay import draw_overlay
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +91,7 @@ def key_code(name: str) -> int:
     return 27 if name == "Esc" else ord(name)
 
 
-class GestureMouseApp:
+class HandBridgeApp:
     def __init__(
         self,
         cfg: AppConfig,
@@ -230,7 +230,7 @@ def run_app(
             devices = DeviceController(device_factory(cfg.devices))
         source.start()
         display = display_factory(cfg.ui.window_title)
-        app = GestureMouseApp(
+        app = HandBridgeApp(
             cfg,
             source,
             mouse,

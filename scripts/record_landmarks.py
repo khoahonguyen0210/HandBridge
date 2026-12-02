@@ -8,11 +8,11 @@ from pathlib import Path
 
 import cv2
 
-from gesture_mouse.camera import Camera
-from gesture_mouse.config import load_config
-from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.hand_tracker import HandTracker
-from gesture_mouse.overlay import RED, WHITE, draw_landmarks, draw_text
+from handbridge.camera import Camera
+from handbridge.config import load_config
+from handbridge.errors import HandBridgeError
+from handbridge.hand_tracker import HandTracker
+from handbridge.overlay import RED, WHITE, draw_landmarks, draw_text
 
 LABELS = {
     "0": "other",
@@ -38,7 +38,7 @@ def main() -> int:
     try:
         cfg = load_config(args.config, overrides)
         tracker = HandTracker(cfg.tracker)
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 2
 
@@ -77,7 +77,7 @@ def main() -> int:
                     recording = not recording
                 elif chr(key) in LABELS:
                     label_key = chr(key)
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 3
     finally:

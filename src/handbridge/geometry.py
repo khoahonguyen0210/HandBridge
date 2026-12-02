@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from gesture_mouse.config import GestureConfig
-from gesture_mouse.inputs import Intent
+from handbridge.config import GestureConfig
+from handbridge.inputs import Intent
 
 WRIST = 0
 THUMB_TIP = 4

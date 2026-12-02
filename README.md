@@ -1,10 +1,10 @@
 <div align="center">
 
-# AI Gesture Control
+# HandBridge
 
 **Control your mouse with one hand in front of your laptop's webcam. Everything runs on your own computer.**
 
-[![CI](https://github.com/khoahonguyen0210/AI_Gesture_Control/actions/workflows/ci.yml/badge.svg)](https://github.com/khoahonguyen0210/AI_Gesture_Control/actions/workflows/ci.yml)
+[![CI](https://github.com/khoahonguyen0210/HandBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/khoahonguyen0210/HandBridge/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7)
@@ -21,7 +21,7 @@
 
 </div>
 
-AI Gesture Control watches your hand through the webcam and turns what you do into mouse moves, clicks, drags, and scrolls. It can also send the same actions to a small device over a serial connection. The device code is written in C and runs on a simulated ESP32 board. A held hand pose can also turn a light on or off. For now, these light actions run in a dry-run mode that only prints them.
+HandBridge watches your hand through the webcam and turns what you do into mouse moves, clicks, drags, and scrolls. It can also send the same actions to a small device over a serial connection. The device code is written in C and runs on a simulated ESP32 board. A held hand pose can also turn a light on or off. For now, these light actions run in a dry-run mode that only prints them.
 
 ## Overview
 
@@ -220,8 +220,8 @@ The scripts for these are ready (see [Testing](#testing)).
 ### 1. Clone the repository
 
 ```powershell
-git clone https://github.com/khoahonguyen0210/AI_Gesture_Control.git
-cd AI_Gesture_Control
+git clone https://github.com/khoahonguyen0210/HandBridge.git
+cd HandBridge
 ```
 
 ### 2. Install and download the model
@@ -238,7 +238,7 @@ The model file is downloaded once. It is not stored in the repository.
 ### 3. Try it without moving the mouse
 
 ```powershell
-python -m gesture_mouse --dry-run
+python -m handbridge --dry-run
 ```
 
 Check that the preview shows 21 points on your hand, and that the gesture name changes when you point, pinch, and raise two fingers.
@@ -246,7 +246,7 @@ Check that the preview shows 21 points on your hand, and that the gesture name c
 ### 4. Run it
 
 ```powershell
-python -m gesture_mouse
+python -m handbridge
 ```
 
 | Option | Purpose |
@@ -317,7 +317,7 @@ Settings live in [`config/default.toml`](config/default.toml). Copy the file, ch
 ## Repository layout
 
 ```text
-src/gesture_mouse/   Camera, hand tracker, gesture rules, mouse control, preview, app
+src/handbridge/   Camera, hand tracker, gesture rules, mouse control, preview, app
 tests/               Automated tests with fake hardware
 scripts/             Model download, camera list, benchmarks, clip and landmark recording, evaluation, checks
 firmware/            C protocol code, C++ reference parser, fuzzer and seed inputs, tests, Wokwi ESP32 demo

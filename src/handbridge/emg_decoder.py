@@ -5,9 +5,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from gesture_mouse.config import CursorConfig, EmgConfig, GestureConfig
-from gesture_mouse.errors import ConfigError
-from gesture_mouse.inputs import InputFrame, Intent
+from handbridge.config import CursorConfig, EmgConfig, GestureConfig
+from handbridge.errors import ConfigError
+from handbridge.inputs import InputFrame, Intent
 
 SCROLL_SHIFT = 1.5
 

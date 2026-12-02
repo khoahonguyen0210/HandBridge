@@ -19,7 +19,7 @@ PACKAGES = (
     "pyautogui",
     "onnxruntime",
     "h5py",
-    "gesture-mouse",
+    "handbridge",
 )
 
 

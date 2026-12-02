@@ -9,11 +9,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from gesture_mouse.camera import Camera
-from gesture_mouse.config import load_config
-from gesture_mouse.errors import GestureMouseError
-from gesture_mouse.overlay import RED, WHITE, draw_text
-from gesture_mouse.replay import CLIP_LABELS, append_label
+from handbridge.camera import Camera
+from handbridge.config import load_config
+from handbridge.errors import HandBridgeError
+from handbridge.overlay import RED, WHITE, draw_text
+from handbridge.replay import CLIP_LABELS, append_label
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "clips"
 WINDOW = "Record clips"
@@ -79,7 +79,7 @@ def main() -> int:
     overrides = {"camera": {"index": args.camera}} if args.camera is not None else {}
     try:
         cfg = load_config(args.config, overrides)
-    except GestureMouseError as exc:
+    except HandBridgeError as exc:
         print(exc, file=sys.stderr)
         return 2
 
@@ -98,7 +98,7 @@ def main() -> int:
             print(f"Saved {name}: {len(frames)} frames at {fps:.1f} fps")
     except KeyboardInterrupt:
         print("Stopped")
-    except (GestureMouseError, OSError) as exc:
+    except (HandBridgeError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 3
     finally:

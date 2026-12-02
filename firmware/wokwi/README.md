@@ -29,7 +29,7 @@ python -m pip install -e ".[serial]"
 In VS Code, press F1, choose "Wokwi: Select Config File", pick `firmware/wokwi/wokwi.toml`, and start the simulator. Then run:
 
 ```powershell
-python -m gesture_mouse --serial rfc2217://localhost:4000
+python -m handbridge --serial rfc2217://localhost:4000
 ```
 
 The app first sends a HELLO message. If the board does not answer, the app stops and tells you why. With `--serial`, the real mouse is never moved. The same option also accepts a real port, such as `--serial COM5`.
@@ -53,7 +53,7 @@ The simulator needs a person to watch it, so check it by hand after you start it
 | Check | Do this | Expect |
 |---|---|---|
 | Demo | Start the simulator and wait 5 seconds | `DEMO` on the screen. The dot draws a box. The `bad` count rises after the broken message, and `wd` rises after the host goes silent |
-| Connect | Run `python -m gesture_mouse --serial rfc2217://localhost:4000` | `LIVE` on the screen, and the app log shows `Device on ... answered` |
+| Connect | Run `python -m handbridge --serial rfc2217://localhost:4000` | `LIVE` on the screen, and the app log shows `Device on ... answered` |
 | Gestures | Try each gesture in the gesture table | The OLED screen and LEDs react as listed |
 | Pause | Press `p` during a drag | `PAUSED` on the screen, and the green LED turns off |
 | Reply time | Run `python scripts/serial_check.py rfc2217://localhost:4000` with the tab visible | 300 of 300 messages answered |

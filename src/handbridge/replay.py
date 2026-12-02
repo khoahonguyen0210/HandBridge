@@ -11,15 +11,15 @@ from typing import Any
 
 import numpy as np
 
-from gesture_mouse.app import GestureMouseApp, mirror_frame
-from gesture_mouse.camera_source import CameraSource, TrackerLike
-from gesture_mouse.config import AppConfig
-from gesture_mouse.errors import CameraOpenError, ConfigError, EndOfInput
-from gesture_mouse.gesture_recognizer import Action, ActionType
-from gesture_mouse.inputs import HandObservation
-from gesture_mouse.metrics import CpuMeter, Recorder, rounded
-from gesture_mouse.mouse_controller import DryRunBackend, MouseController
-from gesture_mouse.overlay import draw_overlay
+from handbridge.app import HandBridgeApp, mirror_frame
+from handbridge.camera_source import CameraSource, TrackerLike
+from handbridge.config import AppConfig
+from handbridge.errors import CameraOpenError, ConfigError, EndOfInput
+from handbridge.gesture_recognizer import Action, ActionType
+from handbridge.inputs import HandObservation
+from handbridge.metrics import CpuMeter, Recorder, rounded
+from handbridge.mouse_controller import DryRunBackend, MouseController
+from handbridge.overlay import draw_overlay
 
 CLIP_LABELS = ("none", "point", "left_click", "right_click", "drag", "scroll")
 LABEL_FILE = "labels.csv"
@@ -286,7 +286,7 @@ def run_clip(
             tracker.detect(blank, int(time.perf_counter() * 1000))
         camera.open()
         source = CameraSource(camera, counting, cfg.gesture, mirror_frame)
-        app = GestureMouseApp(cfg, source, mouse, NoDisplay(), dry_run=True, draw=draw)
+        app = HandBridgeApp(cfg, source, mouse, NoDisplay(), dry_run=True, draw=draw)
         app.metrics = metrics
         while True:
             try:

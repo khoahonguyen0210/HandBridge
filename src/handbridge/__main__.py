@@ -7,22 +7,22 @@ from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 
-from gesture_mouse import __version__
-from gesture_mouse.app import EXIT_CONFIG, run_app
-from gesture_mouse.config import AppConfig, Overrides, load_config
-from gesture_mouse.emg_source import open_emg_source
-from gesture_mouse.errors import ConfigError
-from gesture_mouse.inputs import Source
-from gesture_mouse.logging_setup import configure_logging
-from gesture_mouse.mouse_controller import MouseBackend, PyAutoGuiBackend
-from gesture_mouse.serial_backend import open_serial_backend
+from handbridge import __version__
+from handbridge.app import EXIT_CONFIG, run_app
+from handbridge.config import AppConfig, Overrides, load_config
+from handbridge.emg_source import open_emg_source
+from handbridge.errors import ConfigError
+from handbridge.inputs import Source
+from handbridge.logging_setup import configure_logging
+from handbridge.mouse_controller import MouseBackend, PyAutoGuiBackend
+from handbridge.serial_backend import open_serial_backend
 
-log = logging.getLogger("gesture_mouse")
+log = logging.getLogger("handbridge")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="gesture-mouse",
+        prog="handbridge",
         description="Control the mouse with one hand in front of the webcam.",
     )
     parser.add_argument("--config", type=Path, help="TOML file with settings to change")
@@ -78,7 +78,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(exc, file=sys.stderr)
         return EXIT_CONFIG
     configure_logging(cfg.logging.level, cfg.logging.file)
-    log.info("Gesture Mouse %s starting", __version__)
+    log.info("HandBridge %s starting", __version__)
     if args.max_frames is not None and args.max_frames <= 0:
         print("--max-frames must be greater than 0", file=sys.stderr)
         return EXIT_CONFIG

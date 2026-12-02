@@ -6,7 +6,7 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from gesture_mouse.errors import CameraLostError
+from handbridge.errors import CameraLostError
 
 log = logging.getLogger(__name__)
 

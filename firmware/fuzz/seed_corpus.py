@@ -3,7 +3,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from gesture_mouse.serial_backend import MsgType, encode
+from handbridge.serial_backend import MsgType, encode
 
 CORPUS = Path(__file__).resolve().parent / "corpus"
 

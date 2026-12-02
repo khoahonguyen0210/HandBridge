@@ -3,8 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from gesture_mouse.config import GestureConfig
-from gesture_mouse.geometry import (
+from handbridge.config import GestureConfig
+from handbridge.geometry import (
     INDEX_PIP,
     INDEX_TIP,
     MIDDLE_PIP,

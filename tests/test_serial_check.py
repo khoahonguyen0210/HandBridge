@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-from gesture_mouse.serial_backend import SerialLink, decode
+from handbridge.serial_backend import SerialLink, decode
 from test_serial_backend import FakePort, StepClock
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "serial_check.py"

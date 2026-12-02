@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from gesture_mouse.config import CursorConfig
-from gesture_mouse.gesture_recognizer import Action, ActionType
-from gesture_mouse.mouse_controller import MouseController
-from gesture_mouse.serial_backend import MsgType, SerialBackend, decode, encode
+from handbridge.config import CursorConfig
+from handbridge.gesture_recognizer import Action, ActionType
+from handbridge.mouse_controller import MouseController
+from handbridge.serial_backend import MsgType, SerialBackend, decode, encode
 
 BUILD_SCRIPT = Path(__file__).resolve().parent.parent / "firmware" / "build.py"
 WATCHDOG_MS = 500

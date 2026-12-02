@@ -4,6 +4,8 @@ This file lists every check that was run, with its result, and every check that 
 
 All entries come from the same machine unless stated otherwise: Lenovo ThinkPad X1 Yoga, Windows 11 Pro 10.0.26200, Python 3.12.10 in `.venv`.
 
+On 2026-12-01 the project was renamed from Gesture Mouse (`gesture_mouse`, `gesture-mouse`) to HandBridge (`handbridge`). Rows dated before that day show the commands as they were run, with the old name.
+
 Manual tests have IDs that start with `M-` (for example M-04). They need a person at the laptop. The same IDs are used in the checklist in [`HANDOVER_REPORT.md`](HANDOVER_REPORT.md).
 
 ## Checks that were run

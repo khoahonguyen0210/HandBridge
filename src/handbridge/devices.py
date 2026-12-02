@@ -5,10 +5,10 @@ from collections import Counter
 from enum import Enum
 from typing import Protocol
 
-from gesture_mouse.config import DeviceConfig, GestureConfig
-from gesture_mouse.errors import ConfigError
-from gesture_mouse.geometry import Pose, classify_pose
-from gesture_mouse.inputs import HandObservation
+from handbridge.config import DeviceConfig, GestureConfig
+from handbridge.errors import ConfigError
+from handbridge.geometry import Pose, classify_pose
+from handbridge.inputs import HandObservation
 
 log = logging.getLogger(__name__)
 

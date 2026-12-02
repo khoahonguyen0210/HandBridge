@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 
 from fakes import World
-from gesture_mouse.app import make_camera
-from gesture_mouse.config import AppConfig, CameraConfig
-from gesture_mouse.errors import CameraLostError
-from gesture_mouse.latest_frame import LatestFrameCamera
+from handbridge.app import make_camera
+from handbridge.config import AppConfig, CameraConfig
+from handbridge.errors import CameraLostError
+from handbridge.latest_frame import LatestFrameCamera
 
 
 class ManualCamera:

@@ -8,7 +8,7 @@ from types import ModuleType
 
 import pytest
 
-from gesture_mouse.config import AppConfig
+from handbridge.config import AppConfig
 from helpers import make_landmarks
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "evaluate_gestures.py"

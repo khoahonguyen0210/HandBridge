@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from fakes import World
-from gesture_mouse.config import AppConfig, DeviceConfig, GestureConfig, load_config
-from gesture_mouse.devices import (
+from handbridge.config import AppConfig, DeviceConfig, GestureConfig, load_config
+from handbridge.devices import (
     DeviceAction,
     DeviceController,
     DeviceGestures,
@@ -14,8 +14,8 @@ from gesture_mouse.devices import (
     device_pose,
     make_device_backend,
 )
-from gesture_mouse.errors import ConfigError
-from gesture_mouse.geometry import classify_pose
+from handbridge.errors import ConfigError
+from handbridge.geometry import classify_pose
 from helpers import make_hand
 
 G = GestureConfig()
@@ -143,7 +143,7 @@ def test_app_sends_one_action_for_a_held_pose() -> None:
     backend = RecordingBackend()
     world = World([OPEN] * 60)
     cfg = AppConfig(devices=DeviceConfig(enabled=True, hold_ms=500))
-    from gesture_mouse.app import run_app
+    from handbridge.app import run_app
 
     code = run_app(
         cfg,
@@ -163,7 +163,7 @@ def test_app_sends_one_action_for_a_held_pose() -> None:
 def test_devices_are_off_by_default() -> None:
     made: list[object] = []
     world = World([OPEN] * 60)
-    from gesture_mouse.app import run_app
+    from handbridge.app import run_app
 
     run_app(
         AppConfig(),
@@ -181,7 +181,7 @@ def test_devices_are_off_by_default() -> None:
 def test_device_module_imports_no_network_or_process_library() -> None:
     import ast
 
-    import gesture_mouse.devices as devices
+    import handbridge.devices as devices
 
     tree = ast.parse(Path(devices.__file__).read_text(encoding="utf-8"))
     names = set()

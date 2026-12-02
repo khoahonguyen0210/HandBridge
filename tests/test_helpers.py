@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from gesture_mouse.config import GestureConfig
-from gesture_mouse.geometry import Pose, classify_pose
+from handbridge.config import GestureConfig
+from handbridge.geometry import Pose, classify_pose
 from helpers import both_pinch, make_landmarks
 
 CFG = GestureConfig()

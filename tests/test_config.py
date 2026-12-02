@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from gesture_mouse.__main__ import build_parser, load_from_args, main
-from gesture_mouse.config import AppConfig, load_config, validate
-from gesture_mouse.errors import ConfigError
+from handbridge.__main__ import build_parser, load_from_args, main
+from handbridge.config import AppConfig, load_config, validate
+from handbridge.errors import ConfigError
 
 DEFAULT_TOML = Path(__file__).resolve().parent.parent / "config" / "default.toml"
 

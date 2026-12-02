@@ -6,9 +6,9 @@ from typing import Any
 
 import numpy as np
 
-from gesture_mouse.app import run_app
-from gesture_mouse.config import AppConfig, CameraConfig, TrackerConfig
-from gesture_mouse.inputs import HandObservation
+from handbridge.app import run_app
+from handbridge.config import AppConfig, CameraConfig, TrackerConfig
+from handbridge.inputs import HandObservation
 
 FRAME = np.zeros((48, 64, 3), dtype=np.uint8)
 MAX_FRAMES = 500

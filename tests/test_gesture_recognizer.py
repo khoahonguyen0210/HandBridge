@@ -6,16 +6,16 @@ import sys
 
 import pytest
 
-from gesture_mouse.camera_source import CameraFrameReader
-from gesture_mouse.config import CursorConfig, GestureConfig
-from gesture_mouse.gesture_recognizer import (
+from handbridge.camera_source import CameraFrameReader
+from handbridge.config import CursorConfig, GestureConfig
+from handbridge.gesture_recognizer import (
     Action,
     ActionType,
     GestureRecognizer,
     GestureState,
     RecognizerOutput,
 )
-from gesture_mouse.inputs import HandObservation, InputFrame, Intent
+from handbridge.inputs import HandObservation, InputFrame, Intent
 from helpers import both_pinch, make_hand
 
 A = ActionType
@@ -304,7 +304,7 @@ def test_random_sequences_keep_invariants() -> None:
 
 def test_recognizer_imports_no_hardware_library() -> None:
     code = (
-        "import sys, gesture_mouse.gesture_recognizer, gesture_mouse.geometry;"
+        "import sys, handbridge.gesture_recognizer, handbridge.geometry;"
         "print([m for m in ('cv2','mediapipe','pyautogui') if m in sys.modules])"
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)

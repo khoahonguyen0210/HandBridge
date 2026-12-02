@@ -3,9 +3,9 @@ from __future__ import annotations
 import argparse
 import dataclasses
 
-from gesture_mouse.camera import Camera
-from gesture_mouse.config import CAMERA_BACKENDS, CameraConfig
-from gesture_mouse.errors import CameraOpenError
+from handbridge.camera import Camera
+from handbridge.config import CAMERA_BACKENDS, CameraConfig
+from handbridge.errors import CameraOpenError
 
 MAX_INDEX = 4
 TIMEOUT_MS = 2000

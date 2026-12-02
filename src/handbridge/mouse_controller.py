@@ -4,10 +4,10 @@ import logging
 from collections import Counter
 from typing import Any, Protocol
 
-from gesture_mouse.config import CursorConfig
-from gesture_mouse.errors import InputControlError
-from gesture_mouse.geometry import apply_dead_zone
-from gesture_mouse.gesture_recognizer import Action, ActionType, GestureState
+from handbridge.config import CursorConfig
+from handbridge.errors import InputControlError
+from handbridge.geometry import apply_dead_zone
+from handbridge.gesture_recognizer import Action, ActionType, GestureState
 
 log = logging.getLogger(__name__)
 

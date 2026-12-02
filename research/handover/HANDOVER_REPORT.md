@@ -4,7 +4,7 @@ Written on 2026-10-09 and updated on 2026-10-10 and 2026-11-15. Every claim in t
 
 ## 1. Summary
 
-Gesture Mouse is a Python desktop app that runs on your own computer. With one hand in front of a laptop webcam, you can move the mouse, click, right click, drag, and scroll. It finds 21 points on your hand with MediaPipe's pretrained hand model, and it turns those points into mouse actions with simple distance rules. There is no trained gesture model.
+HandBridge is a Python desktop app that runs on your own computer. With one hand in front of a laptop webcam, you can move the mouse, click, right click, drag, and scroll. It finds 21 points on your hand with MediaPipe's pretrained hand model, and it turns those points into mouse actions with simple distance rules. There is no trained gesture model.
 
 All automated tests and code checks pass, and the camera and model work on the target laptop. The tests that need a person in front of the webcam are listed in section 5 for the owner to run.
 
@@ -33,8 +33,8 @@ python -m pytest -q
 ruff check .
 ruff format --check .
 mypy src
-python -m gesture_mouse --dry-run
-python -m gesture_mouse
+python -m handbridge --dry-run
+python -m handbridge
 ```
 
 `python -m pytest -q -m hardware` runs the two tests that use the real camera and model. `python scripts/check_all.py --all` runs every automated check, the camera tests, and the firmware build, then prints a summary.
@@ -66,9 +66,9 @@ python -m gesture_mouse
 
 | ID | Do this | Expect |
 |---|---|---|
-| M-04 | Run `python -m gesture_mouse --dry-run` and show one hand | Points are drawn on the hand. Moving the hand right moves the points right |
+| M-04 | Run `python -m handbridge --dry-run` and show one hand | Points are drawn on the hand. Moving the hand right moves the points right |
 | M-24 | Same run, and try every gesture | The labels change and the mouse does not move |
-| M-05 | Run `python -m gesture_mouse` and point with the index finger | The cursor follows |
+| M-05 | Run `python -m handbridge` and point with the index finger | The cursor follows |
 | M-06 | Pinch the thumb and index finger briefly | One left click on release |
 | M-07 | Hold the pinch, move, then open | A drag, then a release |
 | M-08 | Pinch the thumb and middle finger | One right click, and no repeat while held |
@@ -79,13 +79,13 @@ python -m gesture_mouse
 | M-17 | Quit with `q`, then with Esc | The window closes and the camera light turns off |
 | M-18 | Push the real cursor into a screen corner | "Emergency stop" and a clean exit |
 | M-19 | Press Ctrl+C in the terminal | A clean exit with code 130 |
-| M-11 | Open the Windows Camera app, then start Gesture Mouse | An error that mentions another app, and exit code 3 |
+| M-11 | Open the Windows Camera app, then start HandBridge | An error that mentions another app, and exit code 3 |
 | M-12 | Turn off camera access in the Windows privacy settings, start the app, then turn it back on | An error that mentions the privacy settings, and exit code 3 |
 | M-20 | Rename `models/hand_landmarker.task`, start the app, then rename it back | A model error with the download command, and exit code 4 |
 | M-21 | Start with a config that has `pinch_off = 0.1` and an unknown key | Both errors are listed, and exit code 2 |
 | BENCH-2 | Run `python scripts/benchmark.py --note "hand moving"` while going through the gestures | A JSON file in `output/benchmarks/` |
 | W-01 | Start the Wokwi simulator (`firmware/wokwi/wokwi.toml`) and wait 5 s | `DEMO` on the screen. The `bad` and `wd` counts rise during the demo |
-| W-02 | Run `python -m gesture_mouse --serial rfc2217://localhost:4000` and try every gesture | `LIVE`. The OLED screen and LEDs react as in the README table |
+| W-02 | Run `python -m handbridge --serial rfc2217://localhost:4000` and try every gesture | `LIVE`. The OLED screen and LEDs react as in the README table |
 | W-03 | Press `p` during a drag, then `q` | `PAUSED` and the green LED off. After quitting, the demo starts again 5 s later |
 | W-04 | Stop the simulator and run the W-02 command | A clear error and exit code 6 |
 | W-05 | Run `python scripts/serial_check.py rfc2217://localhost:4000` with the tab visible | 300 of 300 messages answered. Note the reply times |

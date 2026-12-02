@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from gesture_mouse.gesture_recognizer import RecognizerOutput
-from gesture_mouse.inputs import HandObservation
+from handbridge.gesture_recognizer import RecognizerOutput
+from handbridge.inputs import HandObservation
 
 HAND_CONNECTIONS = (
     (0, 1), (1, 2), (2, 3), (3, 4),

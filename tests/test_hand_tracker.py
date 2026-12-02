@@ -9,9 +9,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-from gesture_mouse.config import TrackerConfig
-from gesture_mouse.errors import ModelNotFoundError
-from gesture_mouse.hand_tracker import (
+from handbridge.config import TrackerConfig
+from handbridge.errors import ModelNotFoundError
+from handbridge.hand_tracker import (
     HandTracker,
     LiveStreamHandTracker,
     create_tracker,
@@ -37,9 +37,9 @@ def tracker_with_file(tmp_path: Path) -> HandTracker:
 def test_u_ht_01_missing_model_raises_without_mediapipe(tmp_path: Path) -> None:
     code = (
         "import sys\n"
-        "from gesture_mouse.config import TrackerConfig\n"
-        "from gesture_mouse.hand_tracker import HandTracker\n"
-        "from gesture_mouse.errors import ModelNotFoundError\n"
+        "from handbridge.config import TrackerConfig\n"
+        "from handbridge.hand_tracker import HandTracker\n"
+        "from handbridge.errors import ModelNotFoundError\n"
         "try:\n"
         f"    HandTracker(TrackerConfig(model_path={str(tmp_path / 'none.task')!r}))\n"
         "except ModelNotFoundError as exc:\n"
@@ -88,7 +88,7 @@ def test_u_ht_05_close_twice_is_safe(tmp_path: Path) -> None:
 def test_relative_model_path_resolves_against_project(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from gesture_mouse import hand_tracker
+    from handbridge import hand_tracker
 
     root = tmp_path / "project"
     (root / "models").mkdir(parents=True)

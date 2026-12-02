@@ -10,11 +10,11 @@ from pathlib import Path
 
 import numpy as np
 
-from gesture_mouse.camera_source import CameraFrameReader
-from gesture_mouse.config import AppConfig, load_config
-from gesture_mouse.geometry import classify_pose, intent_for
-from gesture_mouse.gesture_recognizer import ActionType, GestureRecognizer
-from gesture_mouse.inputs import HandObservation, Intent
+from handbridge.camera_source import CameraFrameReader
+from handbridge.config import AppConfig, load_config
+from handbridge.geometry import classify_pose, intent_for
+from handbridge.gesture_recognizer import ActionType, GestureRecognizer
+from handbridge.inputs import HandObservation, Intent
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "output" / "evaluation"
 EXPECTED = {

@@ -11,13 +11,13 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from gesture_mouse.config import EMG_ACTIONS, AppConfig, EmgConfig
-from gesture_mouse.emg_decoder import EmgMapper, EventDecoder
-from gesture_mouse.errors import ConfigError, EndOfInput, ModelNotFoundError
-from gesture_mouse.gesture_recognizer import GestureState
-from gesture_mouse.hand_tracker import resolve_model_path
-from gesture_mouse.inputs import Tick
-from gesture_mouse.metrics import Recorder
+from handbridge.config import EMG_ACTIONS, AppConfig, EmgConfig
+from handbridge.emg_decoder import EmgMapper, EventDecoder
+from handbridge.errors import ConfigError, EndOfInput, ModelNotFoundError
+from handbridge.gesture_recognizer import GestureState
+from handbridge.hand_tracker import resolve_model_path
+from handbridge.inputs import Tick
+from handbridge.metrics import Recorder
 
 log = logging.getLogger(__name__)
 

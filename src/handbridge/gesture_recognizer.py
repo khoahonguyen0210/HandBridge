@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-from gesture_mouse.config import CursorConfig, GestureConfig
-from gesture_mouse.geometry import CursorFilter, map_to_screen
-from gesture_mouse.inputs import InputFrame, Intent
+from handbridge.config import CursorConfig, GestureConfig
+from handbridge.geometry import CursorFilter, map_to_screen
+from handbridge.inputs import InputFrame, Intent
 
 
 class ActionType(Enum):

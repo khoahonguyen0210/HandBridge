@@ -7,9 +7,9 @@ from types import ModuleType
 
 import pytest
 
-from gesture_mouse.config import AppConfig, TrackerConfig
-from gesture_mouse.errors import ConfigError
-from gesture_mouse.hand_tracker import HandTracker
+from handbridge.config import AppConfig, TrackerConfig
+from handbridge.errors import ConfigError
+from handbridge.hand_tracker import HandTracker
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "replay_benchmark.py"
 
