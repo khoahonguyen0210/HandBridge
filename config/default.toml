@@ -66,8 +66,8 @@ brightness_down_pose = "pinky"
 [emg]
 model_path = "models/emg/discrete_gestures.onnx"  # exported ONNX model; never committed
 emg_field = "emg"               # field of the recording's "data" table that holds the EMG samples
-threshold = 0.35                # a gesture counts when its probability rises above this
-debounce_ms = 50                # shortest time between two events of the same gesture
+threshold = 0.35                # a gesture counts when its probability rises to this or above
+debounce_ms = 50                # an event this soon after the last one is dropped; releases only drop the same release
 pointer_step = 0.05             # part of the screen width that one thumb_in or thumb_out moves the cursor
 left_press = "index_press"      # model gesture names for each action; "" turns an action off
 left_release = "index_release"

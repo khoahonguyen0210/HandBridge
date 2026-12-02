@@ -104,7 +104,7 @@ flowchart LR
 - **Hand tracker** uses MediaPipe's ready-made hand model to find 21 points on your hand. In VIDEO mode, the app waits for each result. In LIVE_STREAM mode, the app does not wait and uses the newest result that MediaPipe has finished.
 - **Camera reader** decides which gesture you are making from those points. A finger counts as straight when its tip is farther from the wrist than its middle joint. A pinch is the gap between two fingertips divided by the size of your hand, so it works the same near or far from the camera.
 - **Input record** holds one gesture, one pointer position, one scroll position, and the time. Both inputs make one record per step, so the gesture rules never see hand points or EMG samples.
-- **EMG path** reads the recording at its real speed. Each step, the new samples go to the model, which gives the chance of each of 9 gestures every 5 ms. A gesture counts when its chance rises above 0.35, at most once every 50 ms. A short hold after each event makes sure a quick tap still becomes one click.
+- **EMG path** reads the recording at its real speed. Each step, the new samples go to the model, which gives the chance of each of 9 gestures every 5 ms. A gesture counts when its chance rises to 0.35 or above. An event less than 50 ms after the last one is dropped, except that a release is only dropped after the same release. These are the rules of Meta's own scorer (`cler.py`). A short hold after each event makes sure a quick tap still becomes one click.
 - **Gesture rules** wait for a gesture to last 3 steps, tell a click from a drag, and release buttons safely.
 - **Mouse controller** smooths the cursor and sends each action to the system mouse. With `--serial`, it sends the action to the device instead.
 - **Light actions** look for four held poses that the mouse gestures do not use. They accept only light on, light off, brightness up, and brightness down. Pausing the app also pauses them.
@@ -387,7 +387,7 @@ Settings live in [`config/default.toml`](config/default.toml). Copy the file, ch
 | `tracker.delegate` | `cpu` or `gpu`. The Windows MediaPipe package supports only `cpu` |
 | `devices.enabled`, `devices.hold_ms`, `devices.cooldown_ms` | Turn on light actions, and set the hold time and the shortest gap between two actions |
 | `emg.model_path` | Where the exported EMG model is |
-| `emg.threshold`, `emg.debounce_ms` | How sure the model must be before a gesture counts, and the shortest gap between two events of one gesture |
+| `emg.threshold`, `emg.debounce_ms` | How sure the model must be before a gesture counts, and how soon after the last event a new one is dropped |
 | `emg.left_press` and the other `emg.*` names | Which model gesture does which action. An empty name turns the action off |
 
 ## Repository layout

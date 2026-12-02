@@ -86,6 +86,35 @@ def test_decoder_threshold_and_debounce() -> None:
     assert [e.t_ms for e in d.update(np.array([[-1.0], [1.0]]), [60, 70])] == [70]
 
 
+RELEASES = ("index_release", "middle_release")
+
+
+def decode(steps: list[str | None]) -> list[tuple[str, float]]:
+    d = EventDecoder(GESTURES, threshold=0.35, debounce_ms=50, releases=RELEASES)
+    rows = np.stack([logits_for(name) for name in steps])
+    return [(e.name, e.t_ms) for e in d.update(rows, [10.0 * i for i in range(len(steps))])]
+
+
+def test_debounce_drops_any_other_gesture_soon_after() -> None:
+    assert decode(["index_press", None, "thumb_up"]) == [("index_press", 0.0)]
+    assert decode(["index_press", None, None, None, None, "thumb_up"]) == [
+        ("index_press", 0.0),
+        ("thumb_up", 50.0),
+    ]
+
+
+def test_debounce_keeps_a_quick_release() -> None:
+    assert decode(["index_press", None, "index_release"]) == [
+        ("index_press", 0.0),
+        ("index_release", 20.0),
+    ]
+    assert decode(["index_release", None, "middle_release"]) == [
+        ("index_release", 0.0),
+        ("middle_release", 20.0),
+    ]
+    assert decode(["index_release", None, "index_release"]) == [("index_release", 0.0)]
+
+
 def drive(mapper: EmgMapper, events_at: dict[int, list[str]], ticks: int) -> list[Any]:
     rec = GestureRecognizer(GestureConfig(), CursorConfig())
     actions = []

@@ -150,7 +150,10 @@ class EmgRecording:
         self.start_s = self._clock()
 
     def time_ms(self, sample: int | float) -> int:
-        return int((self.start_s + sample / self.sample_rate) * 1000)
+        return int(self.sample_ms(sample))
+
+    def sample_ms(self, sample: int | float) -> float:
+        return (self.start_s + sample / self.sample_rate) * 1000
 
     def read(self) -> tuple[np.ndarray, int]:
         if self._data is None or self.position >= self.total:
@@ -193,7 +196,7 @@ class EmgSource:
             samples, t_ms = self.recording.read()
         with metrics.time("inference"):
             logits, ends = self.model.push(samples)
-            times = [self.recording.time_ms(end) for end in ends]
+            times = [self.recording.sample_ms(end - 1) for end in ends]
             events = self.decoder.update(logits, times)
             frame = self.mapper.update(events, t_ms)
         for event in events:
@@ -260,6 +263,11 @@ def open_emg_source(
     return EmgSource(
         EmgRecording(recording, cfg.emg.emg_field, info.sample_rate, info.stride),
         model,
-        EventDecoder(info.gestures, cfg.emg.threshold, cfg.emg.debounce_ms),
+        EventDecoder(
+            info.gestures,
+            cfg.emg.threshold,
+            cfg.emg.debounce_ms,
+            (cfg.emg.left_release, cfg.emg.right_release),
+        ),
         EmgMapper(cfg.gesture, cfg.cursor, cfg.emg),
     )
