@@ -200,7 +200,7 @@ The [`firmware/wokwi/`](firmware/wokwi/) folder runs the same C files on a simul
 - [x] **Phase 21, EMG benchmark script**: time the model per block of samples and report p50, p95, p99, and the real-time factor.
 - [x] **Phase 22, EMG model export**: export Meta's model to ONNX with its memory as inputs and outputs, and check it against PyTorch.
 - [x] **Phase 23, EMG results**: measure speed, precision, and recall on Meta's test users and fill in the EMG table.
-- [ ] **Phase 24, ExecuTorch**: export the same model to ExecuTorch and time it on Linux.
+- [x] **Phase 24, ExecuTorch**: export the same model to ExecuTorch and time it on Linux.
 
 Checked phases are done. Unchecked phases are not started.
 
@@ -242,8 +242,8 @@ Measured on 2026-12-02 on a different Windows 11 computer from the camera tests 
 | ONNX Runtime FP32 | 80 samples (40 ms) | 7.28 | 15.14 | 0.38 | 25.9 |
 | ONNX Runtime INT8 | 20 samples (10 ms) | 0.79 | 3.99 | 0.40 | 6.5 |
 | ONNX Runtime INT8 | 80 samples (40 ms) | 0.74 | 4.97 | 0.12 | 6.5 |
-| PyTorch 2.4.1, for comparison | 20 samples (10 ms) | 4.36 | 7.63 | 0.76 | - |
-| PyTorch 2.4.1, for comparison | 80 samples (40 ms) | 7.20 | 11.77 | 0.29 | - |
+| PyTorch 2.4.1, for comparison | 20 samples (10 ms) | 5.39 | 7.33 | 0.73 | - |
+| PyTorch 2.4.1, for comparison | 80 samples (40 ms) | 8.80 | 11.77 | 0.29 | - |
 
 The p95 times vary from run to run on this computer, so read them as rough. Both models keep up with the signal. FP32 with 10 ms blocks is close to the limit at p95.
 
@@ -266,7 +266,17 @@ Recall is best for the index press (0.84) and worst for the thumb click (0.33). 
 
 On the full recordings, the app's decoder gives exactly the same events as Meta's offline code, for both models and all 3 users.
 
-**ExecuTorch.** Not measured. `tools/emg/export_executorch.py` is ready, but on this Windows computer the export stops because the ExecuTorch 1.6 package has no `flatc` program, and the ExecuTorch runtime is blocked by Windows Application Control. It should be run on Linux or WSL.
+**ExecuTorch.** The ExecuTorch package does not run on this Windows computer: its Windows build has no `flatc` program, and Windows Application Control blocks its runtime. So `tools/emg/export_executorch.py` ran in Ubuntu 26.04 under WSL2 on the same computer, with ExecuTorch 1.6.0 and PyTorch 2.15.0. It exports the model for blocks of 80 samples, lowered to the XNNPACK CPU backend. The ExecuTorch output matches PyTorch within 1.7e-5 on the first 60 seconds of each recording. All rows below were timed in the same Ubuntu, in the same way as above.
+
+| Path, Ubuntu in WSL2 | p50 (ms) | p95 (ms) | Real-time factor (p95) | Size (MB) |
+|---|---|---|---|---|
+| ExecuTorch, XNNPACK | 3.97 | 5.72 | 0.14 | 26.0 |
+| ONNX Runtime FP32 | 5.25 | 14.23 | 0.36 | 25.9 |
+| ONNX Runtime INT8 | 4.73 | 13.85 | 0.35 | 6.5 |
+| PyTorch 2.15, 4 threads | 5.04 | 8.85 | 0.22 | - |
+| PyTorch 2.15, 1 thread | 11.87 | 16.81 | 0.42 | - |
+
+ExecuTorch had the lowest and steadiest times here. In Ubuntu, INT8 was barely faster than FP32, unlike on Windows. PyTorch with its default 24 threads was much slower (p50 20.6 ms, p95 171 ms), so it is shown with 1 and 4 threads.
 
 ### Planned experiments
 
@@ -376,7 +386,7 @@ python tools/emg/benchmark_torch.py --checkpoint path\to\model_checkpoint.ckpt
 | `export_onnx.py` | Writes the ONNX model, and an INT8 copy with `--int8`, and checks them against PyTorch |
 | `score_events.py` | Scores the events against the prompts in every recording, and checks them against Meta's offline code |
 | `benchmark_torch.py` | Times the model in PyTorch, for comparison with ONNX Runtime |
-| `export_executorch.py` | Exports to ExecuTorch and checks the result (does not run on Windows yet) |
+| `export_executorch.py` | Exports to ExecuTorch, checks the result against PyTorch, and times both (Linux or WSL only) |
 
 Each script saves its result as JSON in `output/emg/`. The models go to `models/emg/`. Git ignores both folders.
 

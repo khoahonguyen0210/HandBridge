@@ -326,8 +326,8 @@ Same machine as the section above. Meta's checkpoint and the discrete-gesture re
 | Same, delay from prompt to the matched event | p50 85 ms, p95 115 ms, both models |
 | `scripts/emg_benchmark.py`, 100 warm-up and 2000 timed calls, FP32 | 20 samples: p50 3.25, p95 8.87 ms. 80 samples: p50 7.28, p95 15.14 ms |
 | Same, INT8 | 20 samples: p50 0.79, p95 3.99 ms. 80 samples: p50 0.74, p95 4.97 ms |
-| `tools/emg/benchmark_torch.py`, PyTorch eager, 24 threads | 20 samples: p50 4.36, p95 7.63 ms. 80 samples: p50 7.20, p95 11.77 ms |
-| `tools/emg/export_executorch.py` with ExecuTorch 1.6.0 and PyTorch 2.15.0 | Fail. The export stops because the Windows package has no `flatc` program. The runtime library is blocked by Windows Application Control. Not measured |
+| `tools/emg/benchmark_torch.py`, PyTorch eager, 24 threads | 20 samples: p50 5.39, p95 7.33 ms. 80 samples: p50 8.80, p95 11.77 ms. This is a second run; the file from the first run was overwritten by mistake |
+| `tools/emg/export_executorch.py` with ExecuTorch 1.6.0 and PyTorch 2.15.0 on Windows | Fail. The export stops because the Windows package has no `flatc` program. The runtime library is blocked by Windows Application Control. Moved to Ubuntu, see below |
 | Power state during timing | Not recorded. p95 changed between runs, so the p95 times are rough |
 
 Per gesture, FP32 (INT8 in brackets). Precision is not given for releases, because a release with no button held does nothing and Meta's scorer drops it.
@@ -343,3 +343,15 @@ Per gesture, FP32 (INT8 in brackets). Precision is not given for releases, becau
 | thumb_in | 270 | 0.725 (0.723) | 0.633 (0.637) |
 | thumb_out | 286 | 0.856 (0.859) | 0.685 (0.682) |
 | thumb_up | 272 | 0.783 (0.780) | 0.596 (0.614) |
+
+## ExecuTorch in Ubuntu (2026-12-02)
+
+Ubuntu 26.04 in WSL2 on the same computer. Python 3.12.16 from uv, in `~/venvs/handbridge-executorch`, with ExecuTorch 1.6.0, PyTorch 2.15.0, ONNX Runtime 1.32.0, and Meta's package. The recordings and the checkpoint were read from the Windows drive.
+
+| Command or procedure | Result |
+|---|---|
+| `tools/emg/export_executorch.py`, blocks of 80 samples, XNNPACK | Export works. File 26.0 MB |
+| Same, ExecuTorch vs PyTorch, first 60 s of each recording | Largest difference 1.7e-5 for all 3 users, at different steps. One float32 step at logits of about 10. Pass |
+| Same, 100 warm-up and 2000 timed calls | ExecuTorch p50 3.97, p95 5.72 ms. PyTorch with 24 threads p50 20.63, p95 170.85 ms |
+| `tools/emg/benchmark_torch.py --threads 1` and `--threads 4`, 80 samples | 1 thread: p50 11.87, p95 16.81 ms. 4 threads: p50 5.04, p95 8.85 ms |
+| `scripts/emg_benchmark.py`, 80 samples | FP32 p50 5.25, p95 14.23 ms. INT8 p50 4.73, p95 13.85 ms |

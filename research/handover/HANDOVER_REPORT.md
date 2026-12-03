@@ -6,7 +6,7 @@ Written on 2026-10-09 and updated on 2026-10-10, 2026-11-15, and 2026-12-01. Eve
 
 HandBridge is a Python desktop app that runs on your own computer. With one hand in front of a laptop webcam, you can move the mouse, click, right click, drag, and scroll. It finds 21 points on your hand with MediaPipe's pretrained hand model, and it turns those points into mouse actions with simple distance rules. There is no trained gesture model.
 
-Since 2026-12-01, the gesture rules take a small input record, so a second input can drive them. That input replays wrist EMG recordings through an ONNX model. Since 2026-12-02, Meta's model is exported to ONNX by `tools/emg/export_onnx.py` and scored on 3 of Meta's test users: precision 0.769 and recall 0.708 for FP32, nearly the same for INT8, and both keep up with the signal. The ExecuTorch export does not run on Windows yet. See the last two sections of `test_log.md`.
+Since 2026-12-01, the gesture rules take a small input record, so a second input can drive them. That input replays wrist EMG recordings through an ONNX model. Since 2026-12-02, Meta's model is exported to ONNX by `tools/emg/export_onnx.py` and scored on 3 of Meta's test users: precision 0.769 and recall 0.708 for FP32, nearly the same for INT8, and both keep up with the signal. The ExecuTorch export runs in Ubuntu under WSL2, matches PyTorch, and had the lowest times there (p50 3.97 ms per 40 ms block). See the last two sections of `test_log.md`.
 
 All automated tests and code checks pass, and the camera and model work on the target laptop. The tests that need a person in front of the webcam are listed in section 5 for the owner to run.
 

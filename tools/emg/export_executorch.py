@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -12,6 +13,7 @@ from common import (
     DEFAULT_CHECKPOINT,
     DEFAULT_DATA,
     MODEL_DIR,
+    ROOT,
     StreamingGestures,
     StreamingModel,
     TorchSession,
@@ -22,6 +24,11 @@ from common import (
     save_json,
     state_shape,
 )
+
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from emg_benchmark import time_chunks  # noqa: E402
+from handbridge.metrics import machine_record  # noqa: E402
 
 LIMIT = 1e-3
 
@@ -66,6 +73,8 @@ def main() -> int:
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--chunk", type=int, default=80, help="fixed samples per call")
     parser.add_argument("--seconds", type=float, default=60.0)
+    parser.add_argument("--warmup", type=int, default=100)
+    parser.add_argument("--runs", type=int, default=2000)
     args = parser.parse_args()
 
     net = load_network(args.checkpoint)
@@ -76,6 +85,7 @@ def main() -> int:
     result: dict[str, Any] = {
         "date": datetime.now().isoformat(timespec="seconds"),
         "torch": torch.__version__,
+        "machine": machine_record(),
         "chunk_samples": args.chunk,
         "metadata": metadata(net),
         "limit": LIMIT,
@@ -101,6 +111,20 @@ def main() -> int:
             print(f"{rec.name}  max diff {diff:.2e}")
 
     steps.append(("run with the ExecuTorch runtime and compare", compare))
+    timing: dict[str, Any] = {}
+
+    def time_both() -> None:
+        sessions = {
+            "executorch_xnnpack": PteSession(path, TorchSession(net)),
+            "pytorch_eager": TorchSession(net),
+        }
+        for name, session in sessions.items():
+            row = time_chunks(session, args.chunk, args.warmup, args.runs)
+            timing[name] = row
+            c = row["compute_ms"]
+            print(f"{name:<20} p50 {c['p50']:.3f} ms  p95 {c['p95']:.3f} ms")
+
+    steps.append(("time ExecuTorch and PyTorch", time_both))
     errors = []
     for name, step in steps:
         try:
@@ -114,6 +138,8 @@ def main() -> int:
         result["pte_bytes"] = path.stat().st_size
     result["errors"] = errors
     result["results"] = rows
+    result["timing"] = timing
+    result["torch_threads"] = torch.get_num_threads()
     result["passed"] = not errors and all(r["max_abs_diff"] < LIMIT for r in rows)
     out = save_json(f"executorch_check_{args.chunk}.json", result)
     print(f"{'PASS' if result['passed'] else 'FAIL'}. Saved {out}")
