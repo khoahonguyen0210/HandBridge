@@ -216,7 +216,7 @@ Measured on one laptop (ThinkPad X1 Yoga, Intel i7-1260P, Windows 11, plugged in
 
 | Other measures | Result |
 |---|---|
-| Automated tests | **278 passed**, no camera, mouse, or EMG data needed (3 C tests skip without a C compiler) |
+| Automated tests | **280 passed**, no camera, mouse, or EMG data needed (3 C tests skip without a C compiler) |
 | Line coverage | **93%** overall, and **99 to 100%** for the gesture logic and the EMG decoder |
 | C protocol tests | **1,000,068 checks** passed, with tools that catch memory bugs and undefined behavior |
 | C and C++ parsers compared | **202,004** test streams and **648,073** fuzzed inputs in two runs, **0** differences |
