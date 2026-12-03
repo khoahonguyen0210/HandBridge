@@ -310,3 +310,36 @@ Run on a different Windows 11 machine, with Python 3.12.16 in a fresh virtual en
 | Renamed the package to `handbridge` and the command to `handbridge` | `python -m handbridge --version` printed `handbridge 0.1.0` |
 | `python -m pytest -q`, `ruff check .`, `ruff format --check .`, and `mypy src` | 278 passed, 3 skipped (no C compiler), 4 deselected. All pass |
 | `python -m pytest --cov=handbridge` | 93% overall. gesture_recognizer 99%, emg_decoder 100%, emg_source 95%, camera_source 100% |
+
+## EMG model export and results (2026-12-02)
+
+Same machine as the section above. Meta's checkpoint and the discrete-gesture recordings for users 0, 1, and 2 (all in Meta's test split, 126 minutes in all) were downloaded from Meta's public links and kept outside the repository. The tools in `tools/emg/` ran in a separate Python 3.12 environment with Meta's package and its pinned versions: PyTorch 2.4.1, NumPy 1.26.4, ONNX 1.23.2, and ONNX Runtime 1.32.0. Results are in `output/emg/` and `output/benchmarks/`.
+
+| Command or procedure | Result |
+|---|---|
+| The decoder now follows Meta's `cler.py`: threshold 0.35 or above, and a 50 ms debounce across all gestures, except that a release is dropped only after the same release | 280 passed |
+| `tools/emg/stream_check.py`, PyTorch, blocks of 10, 80, and 400 samples vs one pass, first 60 s of each recording | 11,998 steps per block size. Largest difference 1.3e-5. Pass |
+| `tools/emg/export_onnx.py --int8`, opset 17, same blocks | FP32: largest difference 1.2e-5, pass. INT8: 0.43 to 1.02. Files 25.9 MB and 6.5 MB |
+| `tools/emg/score_events.py`, full recordings, app decoder vs Meta's `detect_gesture_events` | Same events for all 3 users, with both models |
+| Same, precision and recall for the 7 gestures that are not releases | FP32 0.769 and 0.708. INT8 0.766 and 0.712 |
+| Same, CLER for users 0, 1, and 2 | FP32 0.133, 0.092, 0.134. INT8 0.130, 0.096, 0.132 |
+| Same, delay from prompt to the matched event | p50 85 ms, p95 115 ms, both models |
+| `scripts/emg_benchmark.py`, 100 warm-up and 2000 timed calls, FP32 | 20 samples: p50 3.25, p95 8.87 ms. 80 samples: p50 7.28, p95 15.14 ms |
+| Same, INT8 | 20 samples: p50 0.79, p95 3.99 ms. 80 samples: p50 0.74, p95 4.97 ms |
+| `tools/emg/benchmark_torch.py`, PyTorch eager, 24 threads | 20 samples: p50 4.36, p95 7.63 ms. 80 samples: p50 7.20, p95 11.77 ms |
+| `tools/emg/export_executorch.py` with ExecuTorch 1.6.0 and PyTorch 2.15.0 | Fail. The export stops because the Windows package has no `flatc` program. The runtime library is blocked by Windows Application Control. Not measured |
+| Power state during timing | Not recorded. p95 changed between runs, so the p95 times are rough |
+
+Per gesture, FP32 (INT8 in brackets). Precision is not given for releases, because a release with no button held does nothing and Meta's scorer drops it.
+
+| Gesture | Prompts | Precision | Recall |
+|---|---|---|---|
+| index_press | 911 | 0.730 (0.723) | 0.839 (0.840) |
+| index_release | 911 | - | 0.913 (0.914) |
+| middle_press | 914 | 0.782 (0.780) | 0.720 (0.724) |
+| middle_release | 914 | - | 0.678 (0.683) |
+| thumb_click | 227 | 0.832 (0.833) | 0.326 (0.330) |
+| thumb_down | 276 | 0.816 (0.815) | 0.754 (0.764) |
+| thumb_in | 270 | 0.725 (0.723) | 0.633 (0.637) |
+| thumb_out | 286 | 0.856 (0.859) | 0.685 (0.682) |
+| thumb_up | 272 | 0.783 (0.780) | 0.596 (0.614) |

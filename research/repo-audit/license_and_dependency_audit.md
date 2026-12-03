@@ -51,9 +51,10 @@ Added on 2026-12-01. The EMG input uses Meta's sEMG discrete-gesture model and r
 
 | Item | Decision |
 |---|---|
-| Meta's code | Not copied into this repository |
+| Meta's code | Not copied into this repository. The scripts in `tools/emg/` import it from a separate install and are not part of the app |
 | Recordings and model weights | Downloaded by the user, never committed (`*.hdf5`, `*.h5`, `*.ckpt`, `*.pt`, `*.pth` are ignored) |
 | Exported ONNX model | Made from the weights, so it carries the same license. Never committed (`models/` and `*.onnx` are ignored) |
+| Tool packages | PyTorch (BSD-3-Clause), ONNX (Apache-2.0), and ExecuTorch (BSD-3-Clause) are used only by `tools/emg/`, in a separate environment. They are not app dependencies |
 
 ## Hand landmark model
 

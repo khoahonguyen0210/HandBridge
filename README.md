@@ -198,8 +198,9 @@ The [`firmware/wokwi/`](firmware/wokwi/) folder runs the same C files on a simul
 - [x] **Phase 19, One engine**: the gesture rules take an input record instead of hand points. Their output did not change.
 - [x] **Phase 20, EMG replay**: replay an EMG recording through an ONNX model, decode gesture events, and drive the mouse.
 - [x] **Phase 21, EMG benchmark script**: time the model per block of samples and report p50, p95, p99, and the real-time factor.
-- [ ] **Phase 22, EMG model export**: export Meta's model to ONNX with its memory as inputs and outputs, and check it against PyTorch.
-- [ ] **Phase 23, EMG results**: measure speed, precision, and recall on Meta's test users and fill in the EMG table.
+- [x] **Phase 22, EMG model export**: export Meta's model to ONNX with its memory as inputs and outputs, and check it against PyTorch.
+- [x] **Phase 23, EMG results**: measure speed, precision, and recall on Meta's test users and fill in the EMG table.
+- [ ] **Phase 24, ExecuTorch**: export the same model to ExecuTorch and time it on Linux.
 
 Checked phases are done. Unchecked phases are not started.
 
@@ -231,14 +232,41 @@ These results come from one laptop and do not claim to hold on every computer. E
 
 ### EMG input
 
-Not measured yet. The model file is not exported yet, so this table is empty on purpose. `scripts/emg_benchmark.py` fills it: 100 warm-up calls, then 2000 timed calls, with blocks of 20 samples (10 ms) and 80 samples (40 ms). It saves every result as JSON in `output/benchmarks/`. The real-time factor is the compute time divided by the length of the block. Below 1.0, the model keeps up with the signal.
+Measured on 2026-12-02 on a different Windows 11 computer from the camera tests (Intel CPU, 24 logical cores, power state not recorded). The model is Meta's discrete-gesture model, exported to ONNX by `tools/emg/export_onnx.py`. The INT8 copy keeps the same layers with 8-bit weights.
 
-| Path | p50 (ms) | p95 (ms) | Real-time factor | Precision / recall | Size (MB) |
+**Speed.** `scripts/emg_benchmark.py`: 100 warm-up calls, then 2000 timed calls, with the model's memory carried from call to call. The real-time factor is the p95 compute time divided by the length of the block. Below 1.0, the model keeps up with the signal.
+
+| Path | Block | p50 (ms) | p95 (ms) | Real-time factor (p95) | Size (MB) |
 |---|---|---|---|---|---|
-| EMG, ONNX Runtime FP32 | Not measured | Not measured | Not measured | Not measured | Not measured |
-| EMG, ONNX Runtime INT8 | Not measured | Not measured | Not measured | Not measured | Not measured |
+| ONNX Runtime FP32 | 20 samples (10 ms) | 3.25 | 8.87 | 0.89 | 25.9 |
+| ONNX Runtime FP32 | 80 samples (40 ms) | 7.28 | 15.14 | 0.38 | 25.9 |
+| ONNX Runtime INT8 | 20 samples (10 ms) | 0.79 | 3.99 | 0.40 | 6.5 |
+| ONNX Runtime INT8 | 80 samples (40 ms) | 0.74 | 4.97 | 0.12 | 6.5 |
+| PyTorch 2.4.1, for comparison | 20 samples (10 ms) | 4.36 | 7.63 | 0.76 | - |
+| PyTorch 2.4.1, for comparison | 80 samples (40 ms) | 7.20 | 11.77 | 0.29 | - |
 
-The streaming code was checked with a small stand-in model of the same shape (a Conv1d layer with kernel 21 and stride 10, two LSTM layers, and a linear layer) in real ONNX Runtime. Blocks of 10, 80, and 400 samples gave the same output as one pass, with a largest difference of 7.3e-7. This checks the code, not Meta's model.
+The p95 times vary from run to run on this computer, so read them as rough. Both models keep up with the signal. FP32 with 10 ms blocks is close to the limit at p95.
+
+**Accuracy.** `tools/emg/score_events.py` replays all of Meta's discrete-gesture recordings for 3 test users (126 minutes, 3,156 prompted actions) through each model. It decodes events with the app's own decoder and matches them to the prompts with Meta's `cler.py` (an event counts if it comes 50 ms before to 250 ms after its prompt). Precision and recall cover the 7 gestures that are not releases. A release with no button held does nothing, so its precision is not counted.
+
+| Model | Precision | Recall | CLER, users 0 / 1 / 2 | Delay from prompt, p50 / p95 |
+|---|---|---|---|---|
+| FP32 | 0.769 | 0.708 | 0.133 / 0.092 / 0.134 | 85 / 115 ms |
+| INT8 | 0.766 | 0.712 | 0.130 / 0.096 / 0.132 | 85 / 115 ms |
+
+Recall is best for the index press (0.84) and worst for the thumb click (0.33). Per-gesture numbers are in [`research/handover/test_log.md`](research/handover/test_log.md). These are 3 users, all from Meta's test split. They do not show how the model works for other people.
+
+**Checks.** On the first 60 seconds of each recording:
+
+| Check | Largest difference in the model output |
+|---|---|
+| Streaming in blocks of 10, 80, and 400 samples vs one pass, PyTorch | 1.3e-5 |
+| ONNX FP32 vs PyTorch, both streaming | 1.2e-5 |
+| ONNX INT8 vs PyTorch, both streaming | 0.43 to 1.02 (the events above show the effect) |
+
+On the full recordings, the app's decoder gives exactly the same events as Meta's offline code, for both models and all 3 users.
+
+**ExecuTorch.** Not measured. `tools/emg/export_executorch.py` is ready, but on this Windows computer the export stops because the ExecuTorch 1.6 package has no `flatc` program, and the ExecuTorch runtime is blocked by Windows Application Control. It should be run on Linux or WSL.
 
 ### Planned experiments
 
@@ -321,7 +349,7 @@ The EMG input replays a recording. It does not read a real wristband, so there i
 What you need:
 
 1. Recordings from Meta's public dataset for the discrete-gesture task. Download them with the scripts in Meta's `generic-neuromotor-interface` repository.
-2. Meta's model exported to ONNX in the form described in [Data model](#data-model), saved as `models/emg/discrete_gestures.onnx`. This export is not in this repository yet (Phase 22).
+2. Meta's model exported to ONNX in the form described in [Data model](#data-model), saved as `models/emg/discrete_gestures.onnx`. Make it with the export tools below.
 
 ```powershell
 python -m handbridge --input emg-replay --recording path\to\recording.hdf5
@@ -330,6 +358,27 @@ python scripts/emg_benchmark.py --model models/emg/discrete_gestures.onnx
 ```
 
 The EMG replay never moves the real mouse. It uses dry run, or the serial device when you pass `--serial`. The preview window shows the chance of each gesture and the latest events. The replay stops at the end of the recording.
+
+### Export tools
+
+The scripts in `tools/emg/` load Meta's checkpoint with Meta's own code, so they need a separate Python 3.12 environment with Meta's `generic-neuromotor-interface` package and its pinned versions (PyTorch 2.4.1, NumPy 1.26). The app itself does not need PyTorch.
+
+```powershell
+python tools/emg/stream_check.py --checkpoint path\to\model_checkpoint.ckpt --data path\to\recordings
+python tools/emg/export_onnx.py --checkpoint path\to\model_checkpoint.ckpt --data path\to\recordings --int8
+python tools/emg/score_events.py --model models/emg/discrete_gestures.onnx --data path\to\recordings
+python tools/emg/benchmark_torch.py --checkpoint path\to\model_checkpoint.ckpt
+```
+
+| Script | What it does |
+|---|---|
+| `stream_check.py` | Checks that running the model block by block gives the same output as one pass |
+| `export_onnx.py` | Writes the ONNX model, and an INT8 copy with `--int8`, and checks them against PyTorch |
+| `score_events.py` | Scores the events against the prompts in every recording, and checks them against Meta's offline code |
+| `benchmark_torch.py` | Times the model in PyTorch, for comparison with ONNX Runtime |
+| `export_executorch.py` | Exports to ExecuTorch and checks the result (does not run on Windows yet) |
+
+Each script saves its result as JSON in `output/emg/`. The models go to `models/emg/`. Git ignores both folders.
 
 Meta's code, data, and model weights use the CC BY-NC 4.0 license (no commercial use). None of them are in this repository. Never commit the recordings or the exported model.
 
@@ -396,6 +445,7 @@ Settings live in [`config/default.toml`](config/default.toml). Copy the file, ch
 src/handbridge/      Camera and EMG inputs, hand tracker, gesture rules, mouse control, preview, app
 tests/               Automated tests with fake hardware
 scripts/             Model download, camera list, camera and EMG benchmarks, clip and landmark recording, evaluation, checks
+tools/emg/           EMG model export, streaming checks, scoring, and PyTorch timing (need Meta's code)
 firmware/            C protocol code, C++ reference parser, fuzzer and seed inputs, tests, Wokwi ESP32 demo
 config/              Default settings
 research/            Notes on other projects, dependency licenses, exact versions, test log, handover report
@@ -419,7 +469,7 @@ research/            Notes on other projects, dependency licenses, exact version
 - Gestures need one hand and fine finger control, so they do not suit everyone. Keep the keyboard and trackpad as a fallback.
 - Tracking quality can change with light, distance, and skin tone. No general accuracy is claimed.
 - Light actions only print what they would do. No Matter light or real lamp has been connected yet.
-- The EMG input replays recordings. It has not been tested with a real wristband, with Meta's real model file, or on users outside the dataset.
+- The EMG input replays recordings. It has not been tested with a real wristband or on users outside Meta's dataset. Its accuracy was measured on 3 users only.
 - Replay results need clips of a real hand. The replay tools were checked only on blank test clips, which say nothing about speed or accuracy.
 
 ## Engineering goals
