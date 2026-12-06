@@ -201,8 +201,20 @@ The [`firmware/wokwi/`](firmware/wokwi/) folder runs the same C files on a simul
 - [x] **Phase 22, EMG model export**: export Meta's model to ONNX with its memory as inputs and outputs, and check it against PyTorch.
 - [x] **Phase 23, EMG results**: measure speed, precision, and recall on Meta's test users and fill in the EMG table.
 - [x] **Phase 24, ExecuTorch**: export the same model to ExecuTorch and time it on Linux.
+- [ ] **Phase 25, Upstream fix**: fix what the ExecuTorch export showed, in ExecuTorch itself. The pull request is open. See [Upstream work](#upstream-work).
 
-Checked phases are done. Unchecked phases are not started.
+Checked phases are done. Unchecked phases are not done yet.
+
+## Upstream work
+
+The ExecuTorch export showed that the model's LSTM broke into many small XNNPACK pieces. ExecuTorch could not give `split_with_sizes_copy` to XNNPACK, and an LSTM uses that op once per time step.
+
+| Project | Link | Status |
+|---|---|---|
+| ExecuTorch | Issue [#26025](https://github.com/pytorch/executorch/issues/26025), with a small test model | Open |
+| ExecuTorch | Pull request [#26031](https://github.com/pytorch/executorch/pull/26031), Delegate split_with_sizes_copy to XNNPACK | PR open, in review |
+
+The fix runs the split as XNNPACK slices. On the test model, the number of XNNPACK calls drops from 26 to 2. It does not make the model measurably faster.
 
 ## Performance benchmarking
 
